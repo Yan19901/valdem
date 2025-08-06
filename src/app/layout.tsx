@@ -2,6 +2,8 @@ import { Inter } from 'next/font/google'
 import { Toaster } from 'sonner'
 import { ThemeProvider } from '@/components/theme-provider'
 import { ErrorBoundary } from '@/components/error-boundary'
+import Header from '@/components/layout/Header'
+import Footer from '@/components/layout/Footer'
 import './globals.css'
 
 const inter = Inter({ subsets: ['latin', 'cyrillic'] })
@@ -19,7 +21,13 @@ export default function RootLayout({
           storageKey="valdem-theme"
         >
           <ErrorBoundary>
-            {children}
+            <div className="flex flex-col min-h-screen">
+              <Header />
+              <main className="flex-1 pt-16">
+                {children}
+              </main>
+              <Footer />
+            </div>
           </ErrorBoundary>
           <Toaster 
             position="top-right"

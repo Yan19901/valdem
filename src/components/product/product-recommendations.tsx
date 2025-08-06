@@ -1,39 +1,41 @@
-import { ProductCard } from "@/components/catalog/product-card"
-import { cn } from "@/lib/utils"
+import { ProductCard } from '@/components/product-card'
+import { cn } from '@/lib/utils'
 
-interface Product {
+interface RecommendedProduct {
   id: string
   name: string
-  slug: string
-  price: number
-  material?: string | null
-  images: Array<{
-    id: string
-    url: string
-    alt?: string | null
-    isPrimary: boolean
-  }>
+  description: string
+  images: string[]
   category: {
+    id: string
     name: string
-    slug: string
   }
+  price: {
+    min: number
+    max: number
+    formatted: string
+  }
+  inStock: boolean
   variants: Array<{
     id: string
     size: string
     color: string
+    price: number
     stock: number
   }>
 }
 
 interface ProductRecommendationsProps {
-  products: Product[]
+  products: RecommendedProduct[]
   title?: string
+  subtitle?: string
   className?: string
 }
 
 export function ProductRecommendations({ 
   products, 
-  title = "Вам может понравиться", 
+  title = "Рекомендуемые товары",
+  subtitle = "Товары, которые могут вам понравиться",
   className 
 }: ProductRecommendationsProps) {
   if (!products || products.length === 0) {
@@ -41,28 +43,30 @@ export function ProductRecommendations({
   }
 
   return (
-    <section className={cn("space-y-6", className)}>
-      <div className="text-center">
-        <h2 className="text-2xl font-bold text-gray-900 mb-2">{title}</h2>
-        <p className="text-gray-600">Другие изделия из нашей премиум коллекции</p>
+    <section className={cn("space-y-8", className)}>
+      {/* Заголовок секции */}
+      <div className="text-center space-y-2">
+        <h2 className="text-2xl md:text-3xl font-bold text-gray-900 dark:text-white">
+          {title}
+        </h2>
+        {subtitle && (
+          <p className="text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">
+            {subtitle}
+          </p>
+        )}
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+      {/* Сетка товаров */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
         {products.map((product) => (
-          <ProductCard key={product.id} product={product} />
+          <ProductCard
+            key={product.id}
+            product={product}
+            showCategory={false}
+            className="h-full"
+          />
         ))}
       </div>
-
-      {products.length >= 4 && (
-        <div className="text-center">
-          <a
-            href="/catalog"
-            className="inline-flex items-center justify-center px-6 py-3 border border-gray-300 text-base font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 transition-colors"
-          >
-            Посмотреть весь каталог
-          </a>
-        </div>
-      )}
     </section>
   )
 }

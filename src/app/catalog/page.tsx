@@ -38,12 +38,18 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
   ])
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-gray-100 dark:from-slate-900 dark:via-gray-900 dark:to-slate-800 transition-all duration-500">
       <div className="container mx-auto px-4 py-8">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold mb-2">Каталог женской одежды</h1>
-          <p className="text-gray-600">
-            Премиальная коллекция {new Date().getFullYear()} года
+        {/* Hero Header */}
+        <div className="mb-12 text-center">
+          <div className="relative">
+            <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold mb-6 bg-gradient-to-r from-gray-900 via-slate-800 to-gray-900 dark:from-white dark:via-slate-100 dark:to-white bg-clip-text text-transparent leading-tight">
+              Каталог женской одежды
+            </h1>
+            <div className="absolute -inset-1 bg-gradient-to-r from-blue-600 to-purple-600 opacity-20 blur-lg rounded-full"></div>
+          </div>
+          <p className="text-lg md:text-xl text-gray-600 dark:text-gray-300 max-w-3xl mx-auto leading-relaxed">
+            Премиальная коллекция {new Date().getFullYear()} года — элегантность и стиль в каждой детали
           </p>
         </div>
 

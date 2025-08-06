@@ -1,279 +1,334 @@
-import { prisma } from "@/lib/prisma"
-import { notFound } from "next/navigation"
-import { ProductWithRelations } from "@/lib/catalog"
+import { PrismaClient } from '@prisma/client'
 
-export interface ProductDetailData {
+const prisma = new PrismaClient()
+
+export interface ProductImage {
+  id: string
+  url: string
+  alt: string
+  isPrimary: boolean
+  order: number
+}
+
+export interface ProductVariant {
+  id: string
+  size: string
+  color: string
+  stock: number
+  sku: string
+  price: number
+  available: boolean
+}
+
+export interface Product {
   id: string
   name: string
   slug: string
-  description: string | null
+  description: string
   price: number
-  material: string | null
-  composition: string | null
-  care: string | null
+  priceFormatted: string
+  material?: string
+  composition?: string
+  care?: string
   status: string
-  createdAt: Date
-  updatedAt: Date
   category: {
     id: string
     name: string
     slug: string
-    description: string | null
   }
+  images: ProductImage[]
+  variants: ProductVariant[]
+  inStock: boolean
+  totalStock: number
+  createdAt: Date
+  updatedAt: Date
+}
+
+export interface RecommendedProduct {
+  id: string
+  name: string
+  description: string
+  images: string[]
+  category: {
+    id: string
+    name: string
+  }
+  price: {
+    min: number
+    max: number
+    formatted: string
+  }
+  inStock: boolean
   variants: Array<{
     id: string
     size: string
     color: string
+    price: number
     stock: number
-    sku: string
-  }>
-  images: Array<{
-    id: string
-    url: string
-    alt: string | null
-    isPrimary: boolean
-    order: number
   }>
 }
 
-export async function getProductById(id: string): Promise<ProductDetailData> {
+/**
+ * Получает товар по ID
+ */
+export async function getProductById(id: string): Promise<Product> {
   const product = await prisma.product.findUnique({
-    where: { 
-      id,
-      status: 'ACTIVE'
-    },
+    where: { id },
     include: {
-      category: true,
-      variants: {
-        orderBy: [
-          { size: 'asc' },
-          { color: 'asc' }
-        ]
-      },
-      images: {
-        orderBy: { order: 'asc' }
-      }
-    }
-  })
-
-  if (!product) {
-    notFound()
-  }
-
-  return {
-    ...product,
-    price: product.price.toNumber()
-  }
-}
-
-export async function getProductBySlug(categorySlug: string, productSlug: string): Promise<ProductDetailData> {
-  const product = await prisma.product.findFirst({
-    where: {
-      slug: productSlug,
-      status: 'ACTIVE',
       category: {
-        slug: categorySlug
-      }
-    },
-    include: {
-      category: true,
+        select: {
+          id: true,
+          name: true,
+          slug: true
+        }
+      },
       variants: {
+        select: {
+          id: true,
+          size: true,
+          color: true,
+          stock: true,
+          sku: true
+        },
         orderBy: [
           { size: 'asc' },
           { color: 'asc' }
         ]
       },
       images: {
-        orderBy: { order: 'asc' }
+        select: {
+          id: true,
+          url: true,
+          alt: true,
+          isPrimary: true,
+          order: true
+        },
+        orderBy: {
+          order: 'asc'
+        }
       }
     }
   })
 
   if (!product) {
-    notFound()
+    throw new Error('Product not found')
   }
 
+  const totalStock = product.variants.reduce((sum, v) => sum + v.stock, 0)
+  const price = Number(product.price)
+
   return {
-    ...product,
-    price: product.price.toNumber()
+    id: product.id,
+    name: product.name,
+    slug: product.slug,
+    description: product.description || '',
+    price: price,
+    priceFormatted: new Intl.NumberFormat('ru-RU', {
+      style: 'currency',
+      currency: 'RUB',
+      minimumFractionDigits: 0,
+    }).format(price),
+    material: product.material || undefined,
+    composition: product.composition || undefined,
+    care: product.care || undefined,
+    status: product.status,
+    category: product.category,
+    images: product.images.map(img => ({
+      id: img.id,
+      url: img.url,
+      alt: img.alt || product.name,
+      isPrimary: img.isPrimary,
+      order: img.order
+    })),
+    variants: product.variants.map(variant => ({
+      id: variant.id,
+      size: variant.size.startsWith('SIZE_') ? variant.size.replace('SIZE_', '') : variant.size,
+      color: variant.color,
+      stock: variant.stock,
+      sku: variant.sku,
+      price: price,
+      available: variant.stock > 0
+    })),
+    inStock: totalStock > 0,
+    totalStock,
+    createdAt: product.createdAt,
+    updatedAt: product.updatedAt
   }
 }
 
+/**
+ * Получает рекомендованные товары на основе текущего товара
+ */
 export async function getProductRecommendations(
-  productId: string, 
+  currentProductId: string,
   categoryId: string,
   limit: number = 4
-): Promise<ProductWithRelations[]> {
-  // Получаем похожие товары из той же категории, исключая текущий товар
+): Promise<RecommendedProduct[]> {
   const products = await prisma.product.findMany({
     where: {
-      id: { not: productId },
-      categoryId: categoryId,
-      status: 'ACTIVE',
+      AND: [
+        { id: { not: currentProductId } }, // Исключаем текущий товар
+        { status: 'ACTIVE' },
+        {
+          OR: [
+            { categoryId: categoryId }, // Товары из той же категории
+            // Можно добавить другие критерии рекомендаций
+          ]
+        }
+      ]
+    },
+    include: {
+      category: {
+        select: {
+          id: true,
+          name: true
+        }
+      },
       variants: {
-        some: {
-          stock: { gt: 0 }
+        select: {
+          id: true,
+          size: true,
+          color: true,
+          stock: true
+        }
+      },
+      images: {
+        select: {
+          url: true
+        },
+        orderBy: {
+          order: 'asc'
         }
       }
     },
-    include: {
-      category: true,
-      variants: {
-        where: { stock: { gt: 0 } }
-      },
-      images: {
-        orderBy: { order: 'asc' }
-      }
-    },
-    take: limit,
     orderBy: {
       createdAt: 'desc'
-    }
+    },
+    take: limit
   })
 
-  // Если в категории недостаточно товаров, добавляем из других категорий
-  if (products.length < limit) {
-    const additionalProducts = await prisma.product.findMany({
-      where: {
-        id: { 
-          not: productId,
-          notIn: products.map(p => p.id)
+  return products.map(product => {
+    const totalStock = product.variants.reduce((sum, v) => sum + v.stock, 0)
+    const price = Number(product.price)
+
+    return {
+      id: product.id,
+      name: product.name,
+      description: product.description || '',
+      images: product.images.map(img => img.url),
+      category: product.category,
+      price: {
+        min: price,
+        max: price,
+        formatted: new Intl.NumberFormat('ru-RU', {
+          style: 'currency',
+          currency: 'RUB',
+          minimumFractionDigits: 0,
+        }).format(price)
+      },
+      inStock: totalStock > 0,
+      variants: product.variants.map(variant => ({
+        id: variant.id,
+        size: variant.size.startsWith('SIZE_') ? variant.size.replace('SIZE_', '') : variant.size,
+        color: variant.color,
+        price: price,
+        stock: variant.stock
+      }))
+    }
+  })
+}
+
+/**
+ * Поиск товаров
+ */
+export async function searchProducts(
+  query: string,
+  categoryId?: string,
+  limit: number = 20,
+  offset: number = 0
+): Promise<{ products: RecommendedProduct[], total: number }> {
+  const where = {
+    AND: [
+      { status: 'ACTIVE' as const },
+      ...(categoryId ? [{ categoryId }] : []),
+      {
+        OR: [
+          { name: { contains: query } },
+          { description: { contains: query } },
+          { material: { contains: query } }
+        ]
+      }
+    ]
+  }
+
+  const [products, total] = await Promise.all([
+    prisma.product.findMany({
+      where,
+      include: {
+        category: {
+          select: {
+            id: true,
+            name: true
+          }
         },
-        categoryId: { not: categoryId },
-        status: 'ACTIVE',
         variants: {
-          some: {
-            stock: { gt: 0 }
+          select: {
+            id: true,
+            size: true,
+            color: true,
+            stock: true
+          }
+        },
+        images: {
+          select: {
+            url: true
+          },
+          orderBy: {
+            order: 'asc'
           }
         }
       },
-      include: {
-        category: true,
-        variants: {
-          where: { stock: { gt: 0 } }
-        },
-        images: {
-          orderBy: { order: 'asc' }
-        }
-      },
-      take: limit - products.length,
       orderBy: {
         createdAt: 'desc'
-      }
-    })
-
-    products.push(...additionalProducts)
-  }
-
-  // Преобразуем Decimal в number
-  return products.map(product => ({
-    ...product,
-    price: product.price.toNumber()
-  }))
-}
-
-export async function getRelatedProducts(
-  productId: string,
-  material?: string | null,
-  categoryId?: string,
-  limit: number = 8
-): Promise<ProductWithRelations[]> {
-  const whereConditions: any = {
-    id: { not: productId },
-    status: 'ACTIVE',
-    variants: {
-      some: {
-        stock: { gt: 0 }
-      }
-    }
-  }
-
-  // Если есть материал, ищем товары с тем же материалом
-  if (material) {
-    whereConditions.material = material
-  } else if (categoryId) {
-    // Иначе ищем в той же категории
-    whereConditions.categoryId = categoryId
-  }
-
-  const products = await prisma.product.findMany({
-    where: whereConditions,
-    include: {
-      category: true,
-      variants: {
-        where: { stock: { gt: 0 } }
       },
-      images: {
-        orderBy: { order: 'asc' }
-      }
-    },
-    take: limit,
-    orderBy: [
-      { createdAt: 'desc' }
-    ]
-  })
+      skip: offset,
+      take: limit
+    }),
+    prisma.product.count({ where })
+  ])
 
-  return products.map(product => ({
-    ...product,
-    price: product.price.toNumber()
-  }))
-}
+  const transformedProducts = products.map(product => {
+    const totalStock = product.variants.reduce((sum, v) => sum + v.stock, 0)
+    const price = Number(product.price)
 
-// Функция для получения товаров той же категории для хлебных крошек
-export async function getCategoryPath(categorySlug: string) {
-  const category = await prisma.category.findUnique({
-    where: { slug: categorySlug },
-    select: {
-      id: true,
-      name: true,
-      slug: true
-    }
-  })
-
-  return category
-}
-
-// Функция для получения похожих товаров по цене
-export async function getSimilarPriceProducts(
-  productId: string,
-  price: number,
-  limit: number = 4
-): Promise<ProductWithRelations[]> {
-  const priceRange = price * 0.3 // 30% от цены товара
-  const minPrice = price - priceRange
-  const maxPrice = price + priceRange
-
-  const products = await prisma.product.findMany({
-    where: {
-      id: { not: productId },
-      status: 'ACTIVE',
+    return {
+      id: product.id,
+      name: product.name,
+      description: product.description || '',
+      images: product.images.map(img => img.url),
+      category: product.category,
       price: {
-        gte: minPrice,
-        lte: maxPrice
+        min: price,
+        max: price,
+        formatted: new Intl.NumberFormat('ru-RU', {
+          style: 'currency',
+          currency: 'RUB',
+          minimumFractionDigits: 0,
+        }).format(price)
       },
-      variants: {
-        some: {
-          stock: { gt: 0 }
-        }
-      }
-    },
-    include: {
-      category: true,
-      variants: {
-        where: { stock: { gt: 0 } }
-      },
-      images: {
-        orderBy: { order: 'asc' }
-      }
-    },
-    take: limit,
-    orderBy: {
-      price: 'asc'
+      inStock: totalStock > 0,
+      variants: product.variants.map(variant => ({
+        id: variant.id,
+        size: variant.size.startsWith('SIZE_') ? variant.size.replace('SIZE_', '') : variant.size,
+        color: variant.color,
+        price: price,
+        stock: variant.stock
+      }))
     }
   })
 
-  return products.map(product => ({
-    ...product,
-    price: product.price.toNumber()
-  }))
+  return {
+    products: transformedProducts,
+    total
+  }
 }

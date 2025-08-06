@@ -134,7 +134,7 @@ export function CatalogContent({
       <CategoryNavigation categories={categories} />
 
       {/* Mobile Filter Toggle & Sort */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-4 rounded-lg shadow-sm">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white dark:bg-slate-800 p-4 rounded-lg shadow-sm dark:shadow-slate-900/20 border border-gray-200 dark:border-slate-700">
         <div className="flex items-center gap-4">
           <Button
             variant="outline"
@@ -151,14 +151,14 @@ export function CatalogContent({
             )}
           </Button>
 
-          <div className="text-sm text-gray-600">
+          <div className="text-sm text-gray-600 dark:text-gray-400">
             Найдено {currentData.totalCount} товар{currentData.totalCount === 1 ? '' : currentData.totalCount < 5 ? 'а' : 'ов'}
           </div>
         </div>
 
         <div className="flex items-center gap-4">
           {/* View Mode Toggle */}
-          <div className="hidden sm:flex border rounded-lg p-1">
+          <div className="hidden sm:flex border border-gray-300 dark:border-gray-600 rounded-lg p-1 bg-gray-50 dark:bg-slate-700">
             <Button
               variant={viewMode === 'grid' ? 'default' : 'ghost'}
               size="sm"
@@ -181,7 +181,7 @@ export function CatalogContent({
           <select
             value={initialFilters.sortBy || 'newest'}
             onChange={(e) => handleSortChange(e.target.value)}
-            className="px-3 py-2 border border-gray-300 rounded-md bg-white text-sm focus:outline-none focus:ring-1 focus:ring-black"
+            className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-slate-800 text-gray-900 dark:text-white text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 dark:focus:ring-blue-400"
           >
             {sortOptions.map((option) => (
               <option key={option.value} value={option.value}>
@@ -204,7 +204,7 @@ export function CatalogContent({
 
         {/* Sidebar - Mobile */}
         {isFilterOpen && (
-          <div className="lg:hidden fixed inset-0 z-50 bg-white overflow-y-auto">
+          <div className="lg:hidden fixed inset-0 z-50 bg-white dark:bg-slate-900 overflow-y-auto">
             <div className="p-4">
               <FilterSidebar
                 filters={currentData.filters}
@@ -224,8 +224,8 @@ export function CatalogContent({
             isLoading && "opacity-50 pointer-events-none"
           )}>
             {isLoading && (
-              <div className="absolute inset-0 flex items-center justify-center bg-white/80 z-10">
-                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-black"></div>
+              <div className="absolute inset-0 flex items-center justify-center bg-white/80 dark:bg-slate-900/80 z-10">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 dark:border-blue-400"></div>
               </div>
             )}
             

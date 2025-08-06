@@ -14,6 +14,14 @@ enum Size {
   L
   XL
   XXL
+  SIZE_36
+  SIZE_38
+  SIZE_40
+  SIZE_42
+  SIZE_44
+  SIZE_46
+  SIZE_48
+  SIZE_50
 }
 
 enum OrderStatus {
@@ -29,6 +37,7 @@ enum OrderStatus {
 enum ProductStatus {
   ACTIVE
   INACTIVE
+  DRAFT
   OUT_OF_STOCK
 }
 

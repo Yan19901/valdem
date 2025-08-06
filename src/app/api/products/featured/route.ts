@@ -64,7 +64,7 @@ export async function GET(request: NextRequest) {
         id: product.id,
         name: product.name,
         description: product.description,
-        images: product.images,
+        images: product.images.map(img => img.url),
         category: product.category,
         price: {
           min: price,
@@ -90,8 +90,10 @@ export async function GET(request: NextRequest) {
   } catch (error) {
     console.error('Featured products error:', error)
     return NextResponse.json(
-      { error: 'Internal server error' },
+      { error: 'Internal server error', details: error.message },
       { status: 500 }
     )
+  } finally {
+    await prisma.$disconnect()
   }
 }

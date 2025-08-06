@@ -80,6 +80,10 @@ export function AdminProductForm({ product, categories, onSuccess, onCancel }: A
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [imageUrls, setImageUrls] = useState<string[]>(product?.images || [])
   const [newImageUrl, setNewImageUrl] = useState('')
+  const [isUploading, setIsUploading] = useState(false)
+
+  // Отладка
+  console.log('AdminProductForm categories:', categories)
 
   const {
     register,
@@ -129,6 +133,50 @@ export function AdminProductForm({ product, categories, onSuccess, onCancel }: A
     setValue('images', updatedImages)
   }
 
+  const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const files = event.target.files
+    if (!files || files.length === 0) return
+
+    setIsUploading(true)
+    try {
+      const formData = new FormData()
+      Array.from(files).forEach(file => {
+        formData.append('files', file)
+      })
+
+      const token = getAuthToken()
+      const response = await fetch('/api/admin/upload', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`
+        },
+        body: formData
+      })
+
+      if (!response.ok) {
+        throw new Error('Failed to upload files')
+      }
+
+      const result = await response.json()
+      const newUrls = result.files.map((file: any) => file.url)
+      const updatedImages = [...imageUrls, ...newUrls]
+      
+      setImageUrls(updatedImages)
+      setValue('images', updatedImages)
+      
+      toast.success(`Загружено ${result.files.length} изображений`)
+      
+      // Очищаем input
+      event.target.value = ''
+      
+    } catch (error) {
+      console.error('Upload error:', error)
+      toast.error('Ошибка загрузки файлов')
+    } finally {
+      setIsUploading(false)
+    }
+  }
+
   const addVariant = () => {
     append({ size: '', color: '', price: 0, stock: 0, sku: '' })
   }
@@ -154,6 +202,8 @@ export function AdminProductForm({ product, categories, onSuccess, onCancel }: A
     setIsSubmitting(true)
 
     try {
+      console.log('Submitting product data:', data)
+      
       const token = getAuthToken()
       const url = product 
         ? `/api/admin/products/${product.id}`
@@ -171,7 +221,9 @@ export function AdminProductForm({ product, categories, onSuccess, onCancel }: A
       })
 
       if (!response.ok) {
-        throw new Error('Failed to save product')
+        const errorData = await response.json().catch(() => ({ error: 'Unknown error' }))
+        console.error('API Error:', response.status, errorData)
+        throw new Error(errorData.error || `HTTP ${response.status}: Failed to save product`)
       }
 
       toast.success(product ? 'Товар успешно обновлен' : 'Товар успешно создан')
@@ -179,7 +231,7 @@ export function AdminProductForm({ product, categories, onSuccess, onCancel }: A
 
     } catch (error) {
       console.error('Save product error:', error)
-      toast.error('Ошибка сохранения товара')
+      toast.error(`Ошибка сохранения товара: ${error.message}`)
     } finally {
       setIsSubmitting(false)
     }
@@ -217,15 +269,26 @@ export function AdminProductForm({ product, categories, onSuccess, onCancel }: A
                   <SelectValue placeholder="Выберите категорию" />
                 </SelectTrigger>
                 <SelectContent>
-                  {categories.map((category) => (
-                    <SelectItem key={category.id} value={category.id}>
-                      {category.name}
+                  {categories && categories.length > 0 ? (
+                    categories.map((category) => (
+                      <SelectItem key={category.id} value={category.id}>
+                        {category.name}
+                      </SelectItem>
+                    ))
+                  ) : (
+                    <SelectItem value="no-categories" disabled>
+                      Нет доступных категорий
                     </SelectItem>
-                  ))}
+                  )}
                 </SelectContent>
               </Select>
               {errors.categoryId && (
                 <p className="text-sm text-red-600">{errors.categoryId.message}</p>
+              )}
+              {(!categories || categories.length === 0) && (
+                <p className="text-sm text-yellow-600">
+                  Сначала создайте категории в разделе "Управление категориями"
+                </p>
               )}
             </div>
           </div>
@@ -271,22 +334,61 @@ export function AdminProductForm({ product, categories, onSuccess, onCancel }: A
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="flex space-x-2">
-            <Input
-              placeholder="URL изображения"
-              value={newImageUrl}
-              onChange={(e) => setNewImageUrl(e.target.value)}
-              onKeyPress={(e) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault()
-                  addImage()
-                }
-              }}
-            />
-            <Button type="button" onClick={addImage} variant="outline">
-              <Plus className="w-4 h-4 mr-2" />
-              Добавить
-            </Button>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {/* URL загрузка */}
+            <div className="space-y-2">
+              <Label>Добавить по URL</Label>
+              <div className="flex space-x-2">
+                <Input
+                  placeholder="URL изображения"
+                  value={newImageUrl}
+                  onChange={(e) => setNewImageUrl(e.target.value)}
+                  onKeyPress={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault()
+                      addImage()
+                    }
+                  }}
+                />
+                <Button type="button" onClick={addImage} variant="outline">
+                  <Plus className="w-4 h-4 mr-2" />
+                  Добавить
+                </Button>
+              </div>
+            </div>
+
+            {/* Файловая загрузка */}
+            <div className="space-y-2">
+              <Label>Загрузить с компьютера</Label>
+              <div className="flex space-x-2">
+                <input
+                  type="file"
+                  multiple
+                  accept="image/*"
+                  onChange={handleFileUpload}
+                  className="hidden"
+                  id="file-upload"
+                  disabled={isUploading}
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => document.getElementById('file-upload')?.click()}
+                  disabled={isUploading}
+                  className="flex-1"
+                >
+                  {isUploading ? (
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  ) : (
+                    <Upload className="w-4 h-4 mr-2" />
+                  )}
+                  {isUploading ? 'Загружается...' : 'Выбрать файлы'}
+                </Button>
+              </div>
+              <p className="text-xs text-gray-500">
+                Можно выбрать несколько изображений одновременно
+              </p>
+            </div>
           </div>
 
           {imageUrls.length > 0 && (

@@ -117,7 +117,7 @@ export function SearchBar({
     <div ref={searchRef} className={cn("relative", className)}>
       <form onSubmit={handleSubmit} className="relative">
         <div className="relative">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500 dark:text-gray-400" />
           <Input
             ref={inputRef}
             type="text"
@@ -125,7 +125,7 @@ export function SearchBar({
             value={inputValue}
             onChange={handleInputChange}
             onFocus={handleInputFocus}
-            className="pl-10 pr-10"
+            className="pl-10 pr-10 bg-white dark:bg-slate-800 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-white placeholder:text-gray-500 dark:placeholder:text-gray-400"
             autoComplete="off"
           />
           {inputValue && (
@@ -134,7 +134,7 @@ export function SearchBar({
               variant="ghost"
               size="sm"
               onClick={clearInput}
-              className="absolute right-1 top-1/2 h-7 w-7 -translate-y-1/2 p-0 hover:bg-transparent"
+              className="absolute right-1 top-1/2 h-7 w-7 -translate-y-1/2 p-0 hover:bg-gray-100 dark:hover:bg-slate-700 text-gray-500 dark:text-gray-400"
             >
               <X className="h-4 w-4" />
             </Button>
@@ -144,29 +144,29 @@ export function SearchBar({
 
       {/* Search Dropdown */}
       {isOpen && showSuggestions && (
-        <div className="absolute top-full left-0 right-0 z-50 mt-1 bg-white border border-gray-200 rounded-md shadow-lg max-h-96 overflow-y-auto">
+        <div className="absolute top-full left-0 right-0 z-50 mt-1 bg-white dark:bg-slate-800 border border-gray-200 dark:border-gray-700 rounded-md shadow-lg dark:shadow-slate-900/20 max-h-96 overflow-y-auto">
           {/* Suggestions from API */}
           {displaySuggestions.length > 0 && (
             <div className="py-2">
-              <div className="px-3 py-1 text-xs font-medium text-muted-foreground uppercase tracking-wide">
+              <div className="px-3 py-1 text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">
                 Предложения
               </div>
               {displaySuggestions.map((suggestion) => (
                 <button
                   key={suggestion.id}
                   onClick={() => handleSuggestionClick(suggestion.text)}
-                  className="w-full text-left px-3 py-2 hover:bg-gray-50 flex items-center space-x-3"
+                  className="w-full text-left px-3 py-2 hover:bg-gray-50 dark:hover:bg-slate-700 flex items-center space-x-3 text-gray-900 dark:text-white"
                 >
-                  <Search className="h-4 w-4 text-muted-foreground" />
+                  <Search className="h-4 w-4 text-gray-500 dark:text-gray-400" />
                   <div className="flex-1">
-                    <div className="text-sm">{suggestion.text}</div>
+                    <div className="text-sm text-gray-900 dark:text-white">{suggestion.text}</div>
                     {suggestion.count && (
-                      <div className="text-xs text-muted-foreground">
+                      <div className="text-xs text-gray-500 dark:text-gray-400">
                         {suggestion.count} товаров
                       </div>
                     )}
                   </div>
-                  <ArrowRight className="h-4 w-4 text-muted-foreground" />
+                  <ArrowRight className="h-4 w-4 text-gray-500 dark:text-gray-400" />
                 </button>
               ))}
             </div>
@@ -174,16 +174,16 @@ export function SearchBar({
 
           {/* Recent Searches */}
           {showRecentSearches && (
-            <div className="py-2 border-t border-gray-100">
+            <div className="py-2 border-t border-gray-100 dark:border-gray-700">
               <div className="flex items-center justify-between px-3 py-1">
-                <div className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                <div className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">
                   Недавние поиски
                 </div>
                 <Button
                   variant="ghost"
                   size="sm"
                   onClick={clearRecentSearches}
-                  className="h-6 px-2 text-xs"
+                  className="h-6 px-2 text-xs text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-slate-700"
                 >
                   Очистить
                 </Button>
@@ -192,10 +192,10 @@ export function SearchBar({
                 <button
                   key={index}
                   onClick={() => handleSuggestionClick(search)}
-                  className="w-full text-left px-3 py-2 hover:bg-gray-50 flex items-center space-x-3"
+                  className="w-full text-left px-3 py-2 hover:bg-gray-50 dark:hover:bg-slate-700 flex items-center space-x-3"
                 >
-                  <Clock className="h-4 w-4 text-muted-foreground" />
-                  <span className="text-sm">{search}</span>
+                  <Clock className="h-4 w-4 text-gray-500 dark:text-gray-400" />
+                  <span className="text-sm text-gray-900 dark:text-white">{search}</span>
                 </button>
               ))}
             </div>
@@ -203,18 +203,18 @@ export function SearchBar({
 
           {/* Popular Searches */}
           {showPopularSearches && (
-            <div className="py-2 border-t border-gray-100">
-              <div className="px-3 py-1 text-xs font-medium text-muted-foreground uppercase tracking-wide">
+            <div className="py-2 border-t border-gray-100 dark:border-gray-700">
+              <div className="px-3 py-1 text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">
                 Популярное
               </div>
               {popularSearches.slice(0, 8).map((search, index) => (
                 <button
                   key={index}
                   onClick={() => handleSuggestionClick(search)}
-                  className="w-full text-left px-3 py-2 hover:bg-gray-50 flex items-center space-x-3"
+                  className="w-full text-left px-3 py-2 hover:bg-gray-50 dark:hover:bg-slate-700 flex items-center space-x-3"
                 >
-                  <TrendingUp className="h-4 w-4 text-muted-foreground" />
-                  <span className="text-sm">{search}</span>
+                  <TrendingUp className="h-4 w-4 text-gray-500 dark:text-gray-400" />
+                  <span className="text-sm text-gray-900 dark:text-white">{search}</span>
                 </button>
               ))}
             </div>
@@ -223,7 +223,7 @@ export function SearchBar({
           {/* No results */}
           {inputValue.trim().length >= 2 && 
            displaySuggestions.length === 0 && (
-            <div className="py-4 px-3 text-center text-sm text-muted-foreground">
+            <div className="py-4 px-3 text-center text-sm text-gray-500 dark:text-gray-400">
               Ничего не найдено
             </div>
           )}

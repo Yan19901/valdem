@@ -77,9 +77,9 @@ export function ProductManagement() {
   const [categories, setCategories] = useState<Category[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState('')
-  const [selectedCategory, setSelectedCategory] = useState('')
-  const [selectedStatus, setSelectedStatus] = useState('')
-  const [selectedFilter, setSelectedFilter] = useState('')
+  const [selectedCategory, setSelectedCategory] = useState('all')
+  const [selectedStatus, setSelectedStatus] = useState('all')
+  const [selectedFilter, setSelectedFilter] = useState('all')
   const [currentPage, setCurrentPage] = useState(1)
   const [totalPages, setTotalPages] = useState(1)
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false)
@@ -94,32 +94,45 @@ export function ProductManagement() {
   const fetchProducts = async () => {
     try {
       const token = getAuthToken()
+      if (!token) {
+        toast.error('Необходима авторизация')
+        router.push('/admin/login')
+        return
+      }
+
       const params = new URLSearchParams({
         page: currentPage.toString(),
         limit: '10'
       })
 
       if (searchQuery) params.append('search', searchQuery)
-      if (selectedCategory) params.append('category', selectedCategory)
-      if (selectedStatus) params.append('status', selectedStatus)
-      if (selectedFilter) params.append('filter', selectedFilter)
+      if (selectedCategory && selectedCategory !== 'all') params.append('category', selectedCategory)
+      if (selectedStatus && selectedStatus !== 'all') params.append('status', selectedStatus)
+      if (selectedFilter && selectedFilter !== 'all') params.append('filter', selectedFilter)
 
       const response = await fetch(`/api/admin/products?${params}`, {
         headers: {
+          'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`
         }
       })
 
       if (!response.ok) {
-        throw new Error('Failed to fetch products')
+        if (response.status === 401) {
+          toast.error('Сессия истекла, необходима повторная авторизация')
+          router.push('/admin/login')
+          return
+        }
+        const errorData = await response.json().catch(() => ({ error: 'Unknown error' }))
+        throw new Error(errorData.error || 'Failed to fetch products')
       }
 
       const data = await response.json()
-      setProducts(data.products)
-      setTotalPages(data.pagination.pages)
+      setProducts(data.products || [])
+      setTotalPages(data.pagination?.pages || 1)
     } catch (error) {
       console.error('Error fetching products:', error)
-      toast.error('Ошибка загрузки товаров')
+      toast.error(`Ошибка загрузки товаров: ${error.message}`)
     } finally {
       setIsLoading(false)
     }
@@ -130,10 +143,61 @@ export function ProductManagement() {
       const response = await fetch('/api/categories')
       if (response.ok) {
         const data = await response.json()
+        console.log('Fetched categories:', data)
         setCategories(data)
+      } else {
+        console.error('Failed to fetch categories:', response.status, response.statusText)
       }
     } catch (error) {
       console.error('Error fetching categories:', error)
+    }
+  }
+
+  const initializeCategories = async () => {
+    try {
+      const token = getAuthToken()
+      const response = await fetch('/api/admin/categories/init', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        }
+      })
+
+      if (!response.ok) {
+        throw new Error('Failed to initialize categories')
+      }
+
+      const result = await response.json()
+      toast.success(result.message)
+      fetchCategories() // Обновляем список категорий
+    } catch (error) {
+      console.error('Error initializing categories:', error)
+      toast.error('Ошибка инициализации категорий')
+    }
+  }
+
+  const initializeDemoProducts = async () => {
+    try {
+      const token = getAuthToken()
+      const response = await fetch('/api/admin/products/init-demo', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        }
+      })
+
+      if (!response.ok) {
+        throw new Error('Failed to initialize demo products')
+      }
+
+      const result = await response.json()
+      toast.success(result.message)
+      fetchProducts() // Обновляем список товаров
+    } catch (error) {
+      console.error('Error initializing demo products:', error)
+      toast.error('Ошибка создания демо-товаров')
     }
   }
 
@@ -144,11 +208,11 @@ export function ProductManagement() {
 
   const handleFilterChange = (type: string, value: string) => {
     if (type === 'category') {
-      setSelectedCategory(value)
+      setSelectedCategory(value === 'all' ? '' : value)
     } else if (type === 'status') {
-      setSelectedStatus(value)
+      setSelectedStatus(value === 'all' ? '' : value)
     } else if (type === 'filter') {
-      setSelectedFilter(value)
+      setSelectedFilter(value === 'all' ? '' : value)
     }
     setCurrentPage(1)
   }
@@ -168,6 +232,7 @@ export function ProductManagement() {
       const response = await fetch(`/api/admin/products/${product.id}`, {
         method: 'DELETE',
         headers: {
+          'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`
         }
       })
@@ -211,7 +276,11 @@ export function ProductManagement() {
     }
   }
 
-  const getStockStatus = (variants: ProductVariant[]) => {
+  const getStockStatus = (variants: ProductVariant[] = []) => {
+    if (!variants || variants.length === 0) {
+      return { text: 'Нет вариантов', color: 'bg-gray-100 text-gray-800' }
+    }
+
     const totalStock = variants.reduce((sum, variant) => sum + variant.stock, 0)
     const lowStockCount = variants.filter(v => v.stock <= 5 && v.stock > 0).length
     const outOfStockCount = variants.filter(v => v.stock === 0).length
@@ -227,9 +296,9 @@ export function ProductManagement() {
 
   const clearFilters = () => {
     setSearchQuery('')
-    setSelectedCategory('')
-    setSelectedStatus('')
-    setSelectedFilter('')
+    setSelectedCategory('all')
+    setSelectedStatus('all')
+    setSelectedFilter('all')
     setCurrentPage(1)
   }
 
@@ -261,16 +330,53 @@ export function ProductManagement() {
                 <h1 className="text-3xl font-serif font-bold text-gray-900">
                   Управление товарами
                 </h1>
-                <p className="text-gray-600">Добавление, редактирование и управление товарами</p>
+                <p className="text-gray-600">
+                  Добавление, редактирование и управление товарами 
+                  {categories.length > 0 && ` • Категорий: ${categories.length}`}
+                </p>
               </div>
             </div>
-            <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-              <DialogTrigger asChild>
-                <Button>
-                  <Plus className="w-4 h-4 mr-2" />
-                  Добавить товар
+            <div className="flex items-center space-x-2">
+              {categories.length === 0 ? (
+                <Button
+                  variant="outline"
+                  asChild
+                  className="mr-2"
+                >
+                  <Link href="/admin/categories">
+                    <Package className="w-4 h-4 mr-2" />
+                    Создать категории
+                  </Link>
                 </Button>
-              </DialogTrigger>
+              ) : (
+                <Button
+                  variant="outline"
+                  asChild
+                  className="mr-2"
+                >
+                  <Link href="/admin/categories">
+                    <Package className="w-4 h-4 mr-2" />
+                    Управление категориями
+                  </Link>
+                </Button>
+              )}
+              {products.length === 0 && categories.length > 0 && (
+                <Button
+                  variant="outline"
+                  onClick={initializeDemoProducts}
+                  className="mr-2"
+                >
+                  <Package className="w-4 h-4 mr-2" />
+                  Создать демо-товары
+                </Button>
+              )}
+              <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
+                <DialogTrigger asChild>
+                  <Button>
+                    <Plus className="w-4 h-4 mr-2" />
+                    Добавить товар
+                  </Button>
+                </DialogTrigger>
               <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
                   <DialogTitle>Добавить новый товар</DialogTitle>
@@ -284,7 +390,8 @@ export function ProductManagement() {
                   onCancel={() => setIsCreateDialogOpen(false)}
                 />
               </DialogContent>
-            </Dialog>
+              </Dialog>
+            </div>
           </div>
         </div>
       </header>
@@ -309,7 +416,7 @@ export function ProductManagement() {
                   <SelectValue placeholder="Все категории" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">Все категории</SelectItem>
+                  <SelectItem value="all">Все категории</SelectItem>
                   {categories.map((category) => (
                     <SelectItem key={category.id} value={category.id}>
                       {category.name}
@@ -323,7 +430,7 @@ export function ProductManagement() {
                   <SelectValue placeholder="Все статусы" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">Все статусы</SelectItem>
+                  <SelectItem value="all">Все статусы</SelectItem>
                   <SelectItem value="ACTIVE">Активные</SelectItem>
                   <SelectItem value="INACTIVE">Неактивные</SelectItem>
                   <SelectItem value="DRAFT">Черновики</SelectItem>
@@ -335,7 +442,7 @@ export function ProductManagement() {
                   <SelectValue placeholder="Специальные фильтры" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">Все товары</SelectItem>
+                  <SelectItem value="all">Все товары</SelectItem>
                   <SelectItem value="low-stock">Заканчивающиеся</SelectItem>
                   <SelectItem value="out-of-stock">Нет в наличии</SelectItem>
                 </SelectContent>
@@ -372,8 +479,8 @@ export function ProductManagement() {
               </TableHeader>
               <TableBody>
                 {products.map((product) => {
-                  const stockStatus = getStockStatus(product.variants)
-                  const priceRange = product.variants.length > 0 ? {
+                  const stockStatus = getStockStatus(product.variants || [])
+                  const priceRange = product.variants && product.variants.length > 0 ? {
                     min: Math.min(...product.variants.map(v => v.price)),
                     max: Math.max(...product.variants.map(v => v.price))
                   } : { min: 0, max: 0 }
@@ -382,7 +489,7 @@ export function ProductManagement() {
                     <TableRow key={product.id}>
                       <TableCell>
                         <div className="flex items-center space-x-3">
-                          {product.images[0] && (
+                          {product.images && product.images.length > 0 && product.images[0] && (
                             <img
                               src={product.images[0]}
                               alt={product.name}
@@ -403,7 +510,7 @@ export function ProductManagement() {
                       <TableCell>{product.category.name}</TableCell>
                       <TableCell>
                         <Badge variant="outline">
-                          {product._count.variants} вариантов
+                          {product._count?.variants || product.variants?.length || 0} вариантов
                         </Badge>
                       </TableCell>
                       <TableCell>

@@ -1,163 +1,177 @@
-"use client"
+'use client'
 
-import { useState } from "react"
-import Image from "next/image"
-import { ChevronLeft, ChevronRight, ZoomIn } from "lucide-react"
-import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog"
-import { cn } from "@/lib/utils"
+import { useState } from 'react'
+import { ChevronLeft, ChevronRight, Expand } from 'lucide-react'
+import { LazyImage } from '@/components/ui/lazy-image'
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog'
+import { cn } from '@/lib/utils'
 
 interface ProductImage {
   id: string
   url: string
-  alt?: string | null
+  alt: string
+  isPrimary: boolean
   order: number
 }
 
 interface ProductGalleryProps {
   images: ProductImage[]
   productName: string
-  className?: string
 }
 
-export function ProductGallery({ images, productName, className }: ProductGalleryProps) {
-  const [activeIndex, setActiveIndex] = useState(0)
-  const [isZoomed, setIsZoomed] = useState(false)
+export function ProductGallery({ images, productName }: ProductGalleryProps) {
+  const [selectedImageIndex, setSelectedImageIndex] = useState(0)
+  const [isZoomOpen, setIsZoomOpen] = useState(false)
 
   if (!images || images.length === 0) {
     return (
-      <div className={cn("aspect-square bg-gray-100 rounded-lg flex items-center justify-center", className)}>
-        <div className="text-gray-400 text-center">
-          <div className="w-16 h-16 mx-auto mb-4 bg-gray-200 rounded-lg flex items-center justify-center">
-            <Image
-              src="/placeholder-product.jpg"
-              alt="Изображение отсутствует"
-              width={64}
-              height={64}
-              className="object-cover rounded"
-            />
-          </div>
-          <p className="text-sm">Изображение недоступно</p>
-        </div>
+      <div className="aspect-square bg-gray-100 dark:bg-gray-800 rounded-lg flex items-center justify-center">
+        <p className="text-gray-500 dark:text-gray-400">Изображение не найдено</p>
       </div>
     )
   }
 
-  const sortedImages = [...images].sort((a, b) => a.order - b.order)
-  const currentImage = sortedImages[activeIndex]
+  const currentImage = images[selectedImageIndex]
 
-  const nextImage = () => {
-    setActiveIndex((prev) => (prev + 1) % sortedImages.length)
+  const goToPrevious = () => {
+    setSelectedImageIndex((prev) => 
+      prev === 0 ? images.length - 1 : prev - 1
+    )
   }
 
-  const prevImage = () => {
-    setActiveIndex((prev) => (prev - 1 + sortedImages.length) % sortedImages.length)
+  const goToNext = () => {
+    setSelectedImageIndex((prev) => 
+      prev === images.length - 1 ? 0 : prev + 1
+    )
+  }
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'ArrowLeft') {
+      goToPrevious()
+    } else if (e.key === 'ArrowRight') {
+      goToNext()
+    }
   }
 
   return (
-    <div className={cn("space-y-4", className)}>
-      {/* Main Image */}
-      <div className="relative aspect-square overflow-hidden rounded-lg bg-gray-100 group">
-        <Image
+    <div className="space-y-4">
+      {/* Основное изображение */}
+      <div 
+        className="relative aspect-square bg-gray-100 dark:bg-gray-800 rounded-lg overflow-hidden group"
+        onKeyDown={handleKeyDown}
+        tabIndex={0}
+      >
+        <LazyImage
           src={currentImage.url}
           alt={currentImage.alt || productName}
-          fill
-          className="object-cover transition-transform duration-300 group-hover:scale-105"
-          sizes="(max-width: 768px) 100vw, 50vw"
-          priority
+          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
         />
-        
-        {/* Navigation arrows */}
-        {sortedImages.length > 1 && (
+
+        {/* Навигация по изображениям */}
+        {images.length > 1 && (
           <>
             <Button
-              variant="ghost"
+              variant="outline"
               size="icon"
-              className="absolute left-2 top-1/2 -translate-y-1/2 bg-white/80 hover:bg-white opacity-0 group-hover:opacity-100 transition-opacity"
-              onClick={prevImage}
+              className="absolute left-2 top-1/2 transform -translate-y-1/2 bg-white/90 backdrop-blur-sm hover:bg-white opacity-0 group-hover:opacity-100 transition-opacity duration-200"
+              onClick={goToPrevious}
+              aria-label="Предыдущее изображение"
             >
-              <ChevronLeft className="h-4 w-4" />
+              <ChevronLeft className="w-4 h-4" />
             </Button>
+
             <Button
-              variant="ghost"
+              variant="outline"
               size="icon"
-              className="absolute right-2 top-1/2 -translate-y-1/2 bg-white/80 hover:bg-white opacity-0 group-hover:opacity-100 transition-opacity"
-              onClick={nextImage}
+              className="absolute right-2 top-1/2 transform -translate-y-1/2 bg-white/90 backdrop-blur-sm hover:bg-white opacity-0 group-hover:opacity-100 transition-opacity duration-200"
+              onClick={goToNext}
+              aria-label="Следующее изображение"
             >
-              <ChevronRight className="h-4 w-4" />
+              <ChevronRight className="w-4 h-4" />
             </Button>
           </>
         )}
 
-        {/* Zoom trigger */}
-        <Dialog open={isZoomed} onOpenChange={setIsZoomed}>
+        {/* Кнопка увеличения */}
+        <Dialog open={isZoomOpen} onOpenChange={setIsZoomOpen}>
           <DialogTrigger asChild>
             <Button
-              variant="ghost"
+              variant="outline"
               size="icon"
-              className="absolute top-2 right-2 bg-white/80 hover:bg-white opacity-0 group-hover:opacity-100 transition-opacity"
+              className="absolute top-2 right-2 bg-white/90 backdrop-blur-sm hover:bg-white opacity-0 group-hover:opacity-100 transition-opacity duration-200"
+              aria-label="Увеличить изображение"
             >
-              <ZoomIn className="h-4 w-4" />
+              <Expand className="w-4 h-4" />
             </Button>
           </DialogTrigger>
-          <DialogContent className="max-w-4xl p-0 bg-transparent border-0">
-            <div className="relative aspect-square">
-              <Image
+          <DialogContent className="max-w-4xl p-0 bg-black/90 border-0">
+            <div className="relative">
+              <LazyImage
                 src={currentImage.url}
                 alt={currentImage.alt || productName}
-                fill
-                className="object-contain"
-                sizes="90vw"
+                className="w-full h-auto max-h-[90vh] object-contain"
               />
+              <Button
+                variant="ghost"
+                size="icon"
+                className="absolute top-4 right-4 text-white hover:bg-white/20"
+                onClick={() => setIsZoomOpen(false)}
+                aria-label="Закрыть"
+              >
+                ✕
+              </Button>
             </div>
           </DialogContent>
         </Dialog>
 
-        {/* Image counter */}
-        {sortedImages.length > 1 && (
-          <div className="absolute bottom-2 left-1/2 -translate-x-1/2 bg-black/50 text-white px-2 py-1 rounded text-xs">
-            {activeIndex + 1} / {sortedImages.length}
+        {/* Индикатор количества изображений */}
+        {images.length > 1 && (
+          <div className="absolute bottom-2 left-1/2 transform -translate-x-1/2 bg-black/50 text-white px-2 py-1 rounded-full text-xs">
+            {selectedImageIndex + 1} / {images.length}
           </div>
         )}
       </div>
 
-      {/* Thumbnails */}
-      {sortedImages.length > 1 && (
+      {/* Миниатюры */}
+      {images.length > 1 && (
         <div className="flex space-x-2 overflow-x-auto pb-2">
-          {sortedImages.map((image, index) => (
+          {images.map((image, index) => (
             <button
               key={image.id}
-              onClick={() => setActiveIndex(index)}
               className={cn(
-                "flex-shrink-0 relative aspect-square w-16 h-16 rounded-md overflow-hidden border-2 transition-all",
-                index === activeIndex
-                  ? "border-black"
-                  : "border-gray-200 hover:border-gray-300"
+                "flex-shrink-0 w-16 h-16 rounded-md overflow-hidden border-2 transition-all duration-200",
+                selectedImageIndex === index
+                  ? "border-primary ring-2 ring-primary/20"
+                  : "border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600"
               )}
+              onClick={() => setSelectedImageIndex(index)}
+              aria-label={`Показать изображение ${index + 1}`}
             >
-              <Image
+              <LazyImage
                 src={image.url}
                 alt={image.alt || `${productName} - изображение ${index + 1}`}
-                fill
-                className="object-cover"
-                sizes="64px"
+                className="w-full h-full object-cover"
               />
             </button>
           ))}
         </div>
       )}
 
-      {/* Mobile dots indicator */}
-      {sortedImages.length > 1 && (
-        <div className="flex justify-center space-x-1 sm:hidden">
-          {sortedImages.map((_, index) => (
+      {/* Мобильная навигация свайпами */}
+      {images.length > 1 && (
+        <div className="md:hidden flex justify-center space-x-1">
+          {images.map((_, index) => (
             <button
               key={index}
-              onClick={() => setActiveIndex(index)}
               className={cn(
-                "w-2 h-2 rounded-full transition-all",
-                index === activeIndex ? "bg-black" : "bg-gray-300"
+                "w-2 h-2 rounded-full transition-all duration-200",
+                selectedImageIndex === index
+                  ? "bg-primary"
+                  : "bg-gray-300 dark:bg-gray-600"
               )}
+              onClick={() => setSelectedImageIndex(index)}
+              aria-label={`Перейти к изображению ${index + 1}`}
             />
           ))}
         </div>

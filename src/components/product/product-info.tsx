@@ -1,17 +1,12 @@
-"use client"
+'use client'
 
-import { useState } from "react"
-import { Heart, Share2, ShoppingBag, Truck, Shield, RotateCcw } from "lucide-react"
-import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
-import { Card, CardContent } from "@/components/ui/card"
-import { SizeSelector } from "./size-selector"
-import { ColorPicker } from "./color-picker"
-import { SizeGuideModal } from "./size-guide-modal"
-import { CareInstructions } from "./care-instructions"
-import { useCartStore } from "@/store/cart"
-import { toast } from "sonner"
-import { cn } from "@/lib/utils"
+import { useState } from 'react'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Separator } from '@/components/ui/separator'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Heart, ShoppingBag, Share2, Ruler, Shield, Truck } from 'lucide-react'
+import { cn } from '@/lib/utils'
 
 interface ProductVariant {
   id: string
@@ -19,363 +14,337 @@ interface ProductVariant {
   color: string
   stock: number
   sku: string
+  price: number
+  available: boolean
 }
 
 interface ProductInfoProps {
   product: {
     id: string
     name: string
-    slug: string
+    description: string
     price: number
-    description?: string | null
-    material?: string | null
-    composition?: string | null
-    care?: string | null
-    variants: ProductVariant[]
+    priceFormatted: string
+    material?: string
+    composition?: string
+    care?: string
     category: {
+      id: string
       name: string
       slug: string
     }
-    images?: Array<{
-      url: string
-      alt?: string | null
-      isPrimary: boolean
-    }>
+    variants: ProductVariant[]
+    inStock: boolean
+    totalStock: number
   }
-  className?: string
 }
 
-export function ProductInfo({ product, className }: ProductInfoProps) {
-  const [selectedSize, setSelectedSize] = useState<string>()
-  const [selectedColor, setSelectedColor] = useState<string>()
-  const [selectedVariantId, setSelectedVariantId] = useState<string>()
+export function ProductInfo({ product }: ProductInfoProps) {
+  const [selectedSize, setSelectedSize] = useState<string>('')
+  const [selectedColor, setSelectedColor] = useState<string>('')
   const [quantity, setQuantity] = useState(1)
-  const [isWishlisted, setIsWishlisted] = useState(false)
-  const [isAddingToCart, setIsAddingToCart] = useState(false)
-  
-  const { addItem } = useCartStore()
+  const [isLiked, setIsLiked] = useState(false)
 
-  const formatPrice = (price: number) => {
-    return new Intl.NumberFormat('ru-RU', {
-      style: 'currency',
-      currency: 'RUB',
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 0,
-    }).format(price)
-  }
+  // Получение уникальных размеров и цветов
+  const availableSizes = [...new Set(product.variants.map(v => v.size))].sort()
+  const availableColors = [...new Set(product.variants.map(v => v.color))].sort()
 
-  const handleSizeChange = (size: string, variantId: string) => {
+  // Получение доступных размеров для выбранного цвета
+  const sizesForColor = selectedColor 
+    ? product.variants.filter(v => v.color === selectedColor).map(v => v.size)
+    : availableSizes
+
+  // Получение доступных цветов для выбранного размера
+  const colorsForSize = selectedSize 
+    ? product.variants.filter(v => v.size === selectedSize).map(v => v.color)
+    : availableColors
+
+  // Получение выбранного варианта
+  const selectedVariant = product.variants.find(
+    v => v.size === selectedSize && v.color === selectedColor
+  )
+
+  // Проверка доступности для добавления в корзину
+  const canAddToCart = selectedVariant && selectedVariant.available && selectedVariant.stock >= quantity
+
+  const handleSizeSelect = (size: string) => {
     setSelectedSize(size)
-    setSelectedVariantId(variantId)
-    
-    // Если выбран цвет, проверяем есть ли такая комбинация
-    if (selectedColor) {
-      const matchingVariant = product.variants.find(
-        v => v.size === size && v.color === selectedColor && v.stock > 0
-      )
-      if (matchingVariant) {
-        setSelectedVariantId(matchingVariant.id)
-      }
+    // Если выбранный цвет недоступен для этого размера, сбросить цвет
+    if (selectedColor && !colorsForSize.includes(selectedColor)) {
+      setSelectedColor('')
     }
   }
 
-  const handleColorChange = (color: string, variantId: string) => {
+  const handleColorSelect = (color: string) => {
     setSelectedColor(color)
-    setSelectedVariantId(variantId)
-    
-    // Если выбран размер, проверяем есть ли такая комбинация
-    if (selectedSize) {
-      const matchingVariant = product.variants.find(
-        v => v.size === selectedSize && v.color === color && v.stock > 0
-      )
-      if (matchingVariant) {
-        setSelectedVariantId(matchingVariant.id)
-      }
+    // Если выбранный размер недоступен для этого цвета, сбросить размер
+    if (selectedSize && !sizesForColor.includes(selectedSize)) {
+      setSelectedSize('')
     }
   }
 
-  const selectedVariant = product.variants.find(v => v.id === selectedVariantId)
-  const isInStock = selectedVariant && selectedVariant.stock > 0
-  const canAddToCart = selectedSize && selectedColor && isInStock
-
-  const handleAddToCart = async () => {
-    if (!canAddToCart || !selectedVariant) return
-    
-    setIsAddingToCart(true)
-    
-    try {
-      // Получаем основное изображение товара
-      const primaryImage = product.images?.find(img => img.isPrimary)?.url || ''
-      
-      await addItem({
-        id: product.id,
+  const handleAddToCart = () => {
+    if (canAddToCart) {
+      // TODO: Добавить логику добавления в корзину
+      console.log('Добавить в корзину:', {
+        productId: product.id,
         variantId: selectedVariant.id,
-        name: product.name,
-        slug: product.slug,
-        price: product.price,
-        size: selectedSize!,
-        color: selectedColor!,
-        sku: selectedVariant.sku,
-        quantity,
-        maxStock: selectedVariant.stock,
-        image: primaryImage,
-        category: product.category
+        quantity
       })
-      
-      toast.success(`${product.name} добавлен в корзину`, {
-        description: `Размер: ${selectedSize}, Цвет: ${selectedColor}, Количество: ${quantity}`
-      })
-      
-      // Сбрасываем количество после добавления
-      setQuantity(1)
-      
-    } catch (error) {
-      toast.error('Ошибка при добавлении в корзину', {
-        description: 'Попробуйте еще раз'
-      })
-    } finally {
-      setIsAddingToCart(false)
     }
   }
 
-  const handleWishlist = () => {
-    setIsWishlisted(!isWishlisted)
-    // TODO: Добавить логику избранного
-  }
-
-  const handleShare = () => {
+  const handleShare = async () => {
     if (navigator.share) {
-      navigator.share({
-        title: product.name,
-        text: `Посмотрите на это изделие: ${product.name}`,
-        url: window.location.href,
-      })
+      try {
+        await navigator.share({
+          title: product.name,
+          text: `${product.name} - ${product.priceFormatted}`,
+          url: window.location.href
+        })
+      } catch (err) {
+        console.log('Error sharing:', err)
+      }
     } else {
-      // Копируем ссылку в буфер обмена
+      // Fallback - копировать ссылку в буфер обмена
       navigator.clipboard.writeText(window.location.href)
     }
   }
 
-  // Получаем уникальные размеры и цвета
-  const sizeVariants = product.variants.map(v => ({
-    size: v.size,
-    stock: v.stock,
-    id: v.id
-  }))
-
-  const colorVariants = product.variants.map(v => ({
-    color: v.color,
-    stock: v.stock,
-    id: v.id
-  }))
-
   return (
-    <div className={cn("space-y-6", className)}>
-      {/* Product title and price */}
-      <div className="space-y-2">
-        <div className="flex items-start justify-between">
-          <div className="space-y-1">
-            <Badge variant="outline" className="text-xs">
-              {product.category.name}
-            </Badge>
-            <h1 className="text-2xl md:text-3xl font-bold leading-tight">
-              {product.name}
-            </h1>
-          </div>
-          <div className="flex space-x-2">
-            <Button
-              variant="outline"
-              size="icon"
-              onClick={handleWishlist}
-              className={cn(
-                "transition-colors",
-                isWishlisted && "bg-red-50 border-red-200 text-red-600"
-              )}
-            >
-              <Heart className={cn("h-4 w-4", isWishlisted && "fill-current")} />
-            </Button>
-            <Button variant="outline" size="icon" onClick={handleShare}>
-              <Share2 className="h-4 w-4" />
-            </Button>
-          </div>
-        </div>
-
-        <div className="flex items-baseline space-x-2">
-          <span className="text-3xl font-bold">{formatPrice(product.price)}</span>
-          {selectedVariant && selectedVariant.stock <= 5 && selectedVariant.stock > 0 && (
-            <Badge variant="destructive" className="text-xs">
-              Осталось {selectedVariant.stock} шт.
-            </Badge>
-          )}
+    <div className="space-y-6">
+      {/* Заголовок и цена */}
+      <div>
+        <Badge variant="outline" className="mb-2">
+          {product.category.name}
+        </Badge>
+        <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">
+          {product.name}
+        </h1>
+        <div className="flex items-center space-x-4">
+          <span className="text-2xl font-bold text-primary">
+            {product.priceFormatted}
+          </span>
+          <Badge variant={product.inStock ? "default" : "destructive"}>
+            {product.inStock ? `В наличии (${product.totalStock})` : 'Нет в наличии'}
+          </Badge>
         </div>
       </div>
 
-      {/* Product description */}
+      <Separator />
+
+      {/* Описание */}
       {product.description && (
-        <div className="prose prose-sm max-w-none">
-          <p className="text-gray-600 leading-relaxed">{product.description}</p>
+        <div>
+          <h3 className="font-semibold mb-2">Описание</h3>
+          <p className="text-gray-600 dark:text-gray-400 leading-relaxed">
+            {product.description}
+          </p>
         </div>
       )}
 
-      {/* Material and composition */}
-      {(product.material || product.composition) && (
-        <Card>
-          <CardContent className="p-4 space-y-2">
-            {product.material && (
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-medium">Материал:</span>
-                <Badge variant="secondary">{product.material}</Badge>
-              </div>
-            )}
-            {product.composition && (
-              <div>
-                <span className="text-sm font-medium">Состав:</span>
-                <p className="text-sm text-gray-600 mt-1">{product.composition}</p>
-              </div>
-            )}
-          </CardContent>
-        </Card>
+      {/* Выбор размера */}
+      {availableSizes.length > 0 && (
+        <div>
+          <div className="flex items-center justify-between mb-3">
+            <h3 className="font-semibold">Размер</h3>
+            <Button variant="link" size="sm" className="p-0 h-auto">
+              <Ruler className="w-4 h-4 mr-1" />
+              Таблица размеров
+            </Button>
+          </div>
+          <div className="grid grid-cols-4 gap-2">
+            {availableSizes.map((size) => {
+              const isAvailable = selectedColor ? sizesForColor.includes(size) : true
+              const isSelected = selectedSize === size
+              
+              return (
+                <Button
+                  key={size}
+                  variant={isSelected ? "default" : "outline"}
+                  className={cn(
+                    "h-12 text-sm",
+                    !isAvailable && "opacity-50 cursor-not-allowed"
+                  )}
+                  disabled={!isAvailable}
+                  onClick={() => handleSizeSelect(size)}
+                >
+                  {size}
+                </Button>
+              )
+            })}
+          </div>
+        </div>
       )}
 
-      {/* Size selector */}
-      <SizeSelector
-        variants={sizeVariants}
-        selectedSize={selectedSize}
-        onSizeChange={handleSizeChange}
-      />
+      {/* Выбор цвета */}
+      {availableColors.length > 0 && (
+        <div>
+          <h3 className="font-semibold mb-3">Цвет</h3>
+          <div className="grid grid-cols-2 gap-2">
+            {availableColors.map((color) => {
+              const isAvailable = selectedSize ? colorsForSize.includes(color) : true
+              const isSelected = selectedColor === color
+              
+              return (
+                <Button
+                  key={color}
+                  variant={isSelected ? "default" : "outline"}
+                  className={cn(
+                    "h-12 text-sm",
+                    !isAvailable && "opacity-50 cursor-not-allowed"
+                  )}
+                  disabled={!isAvailable}
+                  onClick={() => handleColorSelect(color)}
+                >
+                  {color}
+                </Button>
+              )
+            })}
+          </div>
+        </div>
+      )}
 
-      {/* Color picker */}
-      <ColorPicker
-        variants={colorVariants}
-        selectedColor={selectedColor}
-        onColorChange={handleColorChange}
-      />
-
-      {/* Size guide */}
-      <div className="flex items-center justify-between">
-        <SizeGuideModal category={product.category.slug === 'bryuki' || product.category.slug === 'yubki' ? 'bottoms' : 'general'} />
-      </div>
-
-      {/* Quantity selector */}
-      {canAddToCart && (
-        <div className="space-y-2">
-          <label className="text-sm font-medium">Количество:</label>
-          <div className="flex items-center space-x-3">
+      {/* Выбор количества */}
+      {selectedVariant && (
+        <div>
+          <h3 className="font-semibold mb-3">Количество</h3>
+          <div className="flex items-center space-x-2">
             <Button
               variant="outline"
               size="icon"
               onClick={() => setQuantity(Math.max(1, quantity - 1))}
               disabled={quantity <= 1}
-              className="h-10 w-10"
             >
               -
             </Button>
-            <span className="w-16 text-center font-medium">{quantity}</span>
+            <span className="w-12 text-center font-medium">{quantity}</span>
             <Button
               variant="outline"
               size="icon"
-              onClick={() => setQuantity(Math.min(selectedVariant?.stock || 1, quantity + 1))}
-              disabled={quantity >= (selectedVariant?.stock || 1)}
-              className="h-10 w-10"
+              onClick={() => setQuantity(Math.min(selectedVariant.stock, quantity + 1))}
+              disabled={quantity >= selectedVariant.stock}
             >
               +
             </Button>
+            <span className="text-sm text-gray-500 ml-2">
+              Доступно: {selectedVariant.stock} шт.
+            </span>
           </div>
         </div>
       )}
 
-      {/* Add to cart button */}
+      <Separator />
+
+      {/* Кнопки действий */}
       <div className="space-y-3">
         <Button
-          onClick={handleAddToCart}
-          disabled={!canAddToCart || isAddingToCart}
           size="lg"
-          className="w-full h-12 text-base"
+          className="w-full h-12"
+          disabled={!canAddToCart}
+          onClick={handleAddToCart}
         >
           <ShoppingBag className="w-5 h-5 mr-2" />
-          {isAddingToCart
-            ? "Добавляем..."
-            : !selectedSize || !selectedColor
-            ? "Выберите размер и цвет"
-            : !isInStock
-            ? "Нет в наличии"
-            : `Добавить в корзину • ${formatPrice(product.price * quantity)}`
-          }
+          Добавить в корзину
         </Button>
-
-        {!canAddToCart && (selectedSize || selectedColor) && (
-          <p className="text-sm text-gray-500 text-center">
-            {!selectedSize && "Выберите размер"} 
-            {!selectedSize && !selectedColor && " и "}
-            {!selectedColor && "Выберите цвет"}
-          </p>
-        )}
-      </div>
-
-      {/* Service benefits */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4 border-t">
-        <div className="flex items-center space-x-2">
-          <Truck className="w-4 h-4 text-gray-600" />
-          <div>
-            <p className="text-xs font-medium">Быстрая доставка</p>
-            <p className="text-xs text-gray-500">По Москве за 1 день</p>
-          </div>
-        </div>
-        <div className="flex items-center space-x-2">
-          <RotateCcw className="w-4 h-4 text-gray-600" />
-          <div>
-            <p className="text-xs font-medium">Возврат 14 дней</p>
-            <p className="text-xs text-gray-500">Без вопросов</p>
-          </div>
-        </div>
-        <div className="flex items-center space-x-2">
-          <Shield className="w-4 h-4 text-gray-600" />
-          <div>
-            <p className="text-xs font-medium">Гарантия качества</p>
-            <p className="text-xs text-gray-500">Премиум материалы</p>
-          </div>
+        
+        <div className="grid grid-cols-2 gap-2">
+          <Button
+            variant="outline"
+            size="lg"
+            onClick={() => setIsLiked(!isLiked)}
+            className={cn(
+              "h-12",
+              isLiked && "text-red-500 border-red-200 hover:bg-red-50"
+            )}
+          >
+            <Heart className={cn("w-5 h-5 mr-2", isLiked && "fill-current")} />
+            В избранное
+          </Button>
+          
+          <Button
+            variant="outline"
+            size="lg"
+            onClick={handleShare}
+            className="h-12"
+          >
+            <Share2 className="w-5 h-5 mr-2" />
+            Поделиться
+          </Button>
         </div>
       </div>
 
-      {/* Care instructions */}
-      <CareInstructions
-        material={product.material}
-        composition={product.composition}
-        care={product.care}
-      />
+      <Separator />
 
-      {/* Selected variant info */}
-      {selectedVariant && (
-        <Card className="bg-gray-50">
-          <CardContent className="p-4">
-            <h4 className="text-sm font-medium mb-2">Выбранный вариант:</h4>
-            <div className="space-y-1 text-sm">
-              <div className="flex justify-between">
-                <span>Размер:</span>
-                <span className="font-medium">{selectedVariant.size}</span>
+      {/* Дополнительная информация */}
+      <Tabs defaultValue="details" className="w-full">
+        <TabsList className="grid w-full grid-cols-3">
+          <TabsTrigger value="details">Детали</TabsTrigger>
+          <TabsTrigger value="care">Уход</TabsTrigger>
+          <TabsTrigger value="delivery">Доставка</TabsTrigger>
+        </TabsList>
+        
+        <TabsContent value="details" className="space-y-3 mt-4">
+          {product.material && (
+            <div>
+              <h4 className="font-medium mb-1">Материал</h4>
+              <p className="text-sm text-gray-600 dark:text-gray-400">{product.material}</p>
+            </div>
+          )}
+          {product.composition && (
+            <div>
+              <h4 className="font-medium mb-1">Состав</h4>
+              <p className="text-sm text-gray-600 dark:text-gray-400">{product.composition}</p>
+            </div>
+          )}
+          {selectedVariant && (
+            <div>
+              <h4 className="font-medium mb-1">Артикул</h4>
+              <p className="text-sm text-gray-600 dark:text-gray-400">{selectedVariant.sku}</p>
+            </div>
+          )}
+        </TabsContent>
+        
+        <TabsContent value="care" className="space-y-3 mt-4">
+          {product.care ? (
+            <p className="text-sm text-gray-600 dark:text-gray-400 whitespace-pre-line">
+              {product.care}
+            </p>
+          ) : (
+            <div className="space-y-2">
+              <div className="flex items-center space-x-2">
+                <Shield className="w-4 h-4 text-green-500" />
+                <span className="text-sm">Деликатная стирка при 30°C</span>
               </div>
-              <div className="flex justify-between">
-                <span>Цвет:</span>
-                <span className="font-medium">{selectedVariant.color}</span>
+              <div className="flex items-center space-x-2">
+                <Shield className="w-4 h-4 text-green-500" />
+                <span className="text-sm">Не отбеливать</span>
               </div>
-              <div className="flex justify-between">
-                <span>Артикул:</span>
-                <span className="font-mono text-xs">{selectedVariant.sku}</span>
-              </div>
-              <div className="flex justify-between">
-                <span>В наличии:</span>
-                <span className={cn(
-                  "font-medium",
-                  selectedVariant.stock > 5 ? "text-green-600" : 
-                  selectedVariant.stock > 0 ? "text-orange-600" : "text-red-600"
-                )}>
-                  {selectedVariant.stock} шт.
-                </span>
+              <div className="flex items-center space-x-2">
+                <Shield className="w-4 h-4 text-green-500" />
+                <span className="text-sm">Гладить при низкой температуре</span>
               </div>
             </div>
-          </CardContent>
-        </Card>
-      )}
+          )}
+        </TabsContent>
+        
+        <TabsContent value="delivery" className="space-y-3 mt-4">
+          <div className="space-y-2">
+            <div className="flex items-center space-x-2">
+              <Truck className="w-4 h-4 text-blue-500" />
+              <span className="text-sm">Бесплатная доставка от 5000 ₽</span>
+            </div>
+            <div className="flex items-center space-x-2">
+              <Truck className="w-4 h-4 text-blue-500" />
+              <span className="text-sm">Доставка по Москве: 1-2 дня</span>
+            </div>
+            <div className="flex items-center space-x-2">
+              <Truck className="w-4 h-4 text-blue-500" />
+              <span className="text-sm">Доставка по России: 3-7 дней</span>
+            </div>
+          </div>
+        </TabsContent>
+      </Tabs>
     </div>
   )
 }

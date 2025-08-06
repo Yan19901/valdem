@@ -13,7 +13,7 @@ const heroSlides = [
     title: "Новая коллекция",
     subtitle: "Весна-Лето 2024",
     description: "Откройте для себя изысканные модели, созданные для современной женщины",
-    image: "https://images.unsplash.com/photo-1469334031218-e382a71b716b?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=2070&q=80",
+    image: "/images/heroslider/IMG_5926.jpg",
     cta: "Посмотреть коллекцию",
     ctaLink: "/catalog",
     accent: "primary"
@@ -23,7 +23,7 @@ const heroSlides = [
     title: "Элегантность",
     subtitle: "в каждой детали",
     description: "Премиальные ткани и безупречный крой для особых моментов",
-    image: "https://images.unsplash.com/photo-1515372039744-b8f02a3ae446?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1988&q=80",
+    image: "/images/heroslider/IMG_6064.jpg",
     cta: "Платья",
     ctaLink: "/catalog/platya",
     accent: "secondary"
@@ -33,7 +33,7 @@ const heroSlides = [
     title: "Стиль",
     subtitle: "на каждый день",
     description: "Комфортная одежда для активной современной жизни",
-    image: "https://images.unsplash.com/photo-1483985988355-763728e1935b?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=2070&q=80",
+    image: "/images/heroslider/IMG_6320.jpg",
     cta: "Повседневная одежда",
     ctaLink: "/catalog/povsednevnaya",
     accent: "tertiary"
@@ -50,15 +50,13 @@ export function HeroSection() {
 
     const interval = setInterval(() => {
       setCurrentSlide((prev) => (prev + 1) % heroSlides.length)
-      setImageLoaded(false)
-    }, 5000)
+    }, 15000)
 
     return () => clearInterval(interval)
   }, [isAutoplay])
 
   const goToSlide = (index: number) => {
     setCurrentSlide(index)
-    setImageLoaded(false)
     setIsAutoplay(false)
     setTimeout(() => setIsAutoplay(true), 10000) // Resume autoplay after 10s
   }
@@ -82,6 +80,9 @@ export function HeroSection() {
               alt={slide.title}
               className="w-full h-full object-cover"
               priority={index === 0}
+              width={1920}
+              height={1080}
+              sizes="100vw"
               onLoad={() => setImageLoaded(true)}
             />
             <div className="absolute inset-0 bg-black/30" />
@@ -94,12 +95,7 @@ export function HeroSection() {
         <div className="container mx-auto px-4 sm:px-6 lg:px-8">
           <div className="max-w-2xl">
             {/* Animated Content */}
-            <div
-              className={cn(
-                "transition-all duration-700 transform",
-                imageLoaded ? "translate-y-0 opacity-100" : "translate-y-8 opacity-0"
-              )}
-            >
+            <div className="transition-all duration-700 transform translate-y-0 opacity-100">
               {/* Badge */}
               <div className="inline-flex items-center gap-2 bg-white/10 backdrop-blur-sm border border-white/20 rounded-full px-4 py-2 mb-6">
                 <Sparkles className="w-4 h-4 text-yellow-400" />
@@ -111,9 +107,6 @@ export function HeroSection() {
               {/* Title */}
               <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-white mb-6">
                 <span className="block">{currentSlideData.title}</span>
-                <span className="block text-transparent bg-clip-text bg-gradient-to-r from-pink-400 to-purple-400">
-                  ValDem
-                </span>
               </h1>
 
               {/* Description */}

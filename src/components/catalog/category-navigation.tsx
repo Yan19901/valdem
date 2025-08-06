@@ -37,7 +37,7 @@ export function CategoryNavigation({ categories, className }: CategoryNavigation
           <Button
             variant={pathname === '/catalog' ? 'default' : 'outline'}
             size="sm"
-            className="h-9"
+            className="h-9 border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-slate-700 text-gray-700 dark:text-gray-300"
           >
             Все категории
           </Button>
@@ -51,13 +51,13 @@ export function CategoryNavigation({ categories, className }: CategoryNavigation
             <Button
               variant={currentCategory === category.slug ? 'default' : 'outline'}
               size="sm"
-              className="h-9 justify-between"
+              className="h-9 justify-between border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-slate-700 text-gray-700 dark:text-gray-300"
             >
               <span>{category.name}</span>
               {category._count?.products && (
                 <Badge
                   variant="secondary"
-                  className="ml-2 h-5 px-1.5 text-xs"
+                  className="ml-2 h-5 px-1.5 text-xs bg-gray-200 dark:bg-slate-600 text-gray-700 dark:text-gray-300"
                 >
                   {category._count.products}
                 </Badge>
@@ -70,7 +70,7 @@ export function CategoryNavigation({ categories, className }: CategoryNavigation
       {/* Mobile dropdown version */}
       <div className="md:hidden">
         <select
-          className="w-full px-3 py-2 border border-gray-300 rounded-md bg-white text-sm"
+          className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-slate-800 text-sm text-gray-900 dark:text-white"
           value={currentCategory || ''}
           onChange={(e) => {
             if (e.target.value) {

@@ -108,23 +108,23 @@ export function FilterSidebar({
       {/* Mobile header */}
       <div className="flex items-center justify-between lg:hidden">
         <div className="flex items-center space-x-2">
-          <SlidersHorizontal className="h-5 w-5" />
-          <h2 className="font-semibold">Фильтры</h2>
+          <SlidersHorizontal className="h-5 w-5 text-gray-700 dark:text-gray-300" />
+          <h2 className="font-semibold text-gray-900 dark:text-white">Фильтры</h2>
         </div>
-        <Button variant="ghost" size="icon" onClick={onClose}>
-          <X className="h-4 w-4" />
+        <Button variant="ghost" size="icon" onClick={onClose} className="hover:bg-gray-100 dark:hover:bg-slate-700">
+          <X className="h-4 w-4 text-gray-700 dark:text-gray-300" />
         </Button>
       </div>
 
       {/* Clear all filters */}
       {hasActiveFilters && (
         <div className="flex justify-between items-center">
-          <span className="text-sm text-gray-600">Активные фильтры</span>
+          <span className="text-sm text-gray-600 dark:text-gray-400">Активные фильтры</span>
           <Button
             variant="ghost"
             size="sm"
             onClick={clearAllFilters}
-            className="text-sm text-gray-500 hover:text-gray-700"
+            className="text-sm text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 dark:hover:bg-slate-700"
           >
             Очистить все
           </Button>
@@ -132,7 +132,7 @@ export function FilterSidebar({
       )}
 
       {/* Price Range */}
-      <Card>
+      <Card className="bg-white dark:bg-slate-800 border-gray-200 dark:border-slate-700">
         <CardContent className="p-4">
           <PriceRange
             min={filters.priceRange.min}
@@ -146,9 +146,9 @@ export function FilterSidebar({
 
       {/* Sizes */}
       {filters.sizes.length > 0 && (
-        <Card>
+        <Card className="bg-white dark:bg-slate-800 border-gray-200 dark:border-slate-700">
           <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium">Размер</CardTitle>
+            <CardTitle className="text-sm font-medium text-gray-900 dark:text-white">Размер</CardTitle>
           </CardHeader>
           <CardContent className="pt-0">
             <div className="grid grid-cols-3 gap-2">
@@ -157,7 +157,7 @@ export function FilterSidebar({
                   key={size.name}
                   variant={localFilters.sizes.includes(size.name) ? "default" : "outline"}
                   size="sm"
-                  className="h-8 text-xs"
+                  className="h-8 text-xs border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-slate-700 text-gray-700 dark:text-gray-300"
                   onClick={() => toggleArrayFilter('sizes', size.name)}
                 >
                   {size.name}
@@ -175,9 +175,9 @@ export function FilterSidebar({
 
       {/* Colors */}
       {filters.colors.length > 0 && (
-        <Card>
+        <Card className="bg-white dark:bg-slate-800 border-gray-200 dark:border-slate-700">
           <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium">Цвет</CardTitle>
+            <CardTitle className="text-sm font-medium text-gray-900 dark:text-white">Цвет</CardTitle>
           </CardHeader>
           <CardContent className="pt-0 space-y-3">
             {filters.colors.map((color) => (
@@ -189,18 +189,18 @@ export function FilterSidebar({
                 />
                 <label
                   htmlFor={`color-${color.name}`}
-                  className="flex-1 text-sm cursor-pointer flex items-center justify-between"
+                  className="flex-1 text-sm cursor-pointer flex items-center justify-between text-gray-900 dark:text-white"
                 >
                   <div className="flex items-center space-x-2">
                     {color.hex && (
                       <div
-                        className="w-4 h-4 rounded-full border border-gray-200"
+                        className="w-4 h-4 rounded-full border border-gray-200 dark:border-gray-600"
                         style={{ backgroundColor: color.hex }}
                       />
                     )}
                     <span>{color.name}</span>
                   </div>
-                  <span className="text-xs text-gray-500">
+                  <span className="text-xs text-gray-500 dark:text-gray-400">
                     ({color.count})
                   </span>
                 </label>
@@ -212,7 +212,7 @@ export function FilterSidebar({
 
       {/* Materials */}
       {filters.materials.length > 0 && (
-        <Card>
+        <Card className="bg-white dark:bg-slate-800 border-gray-200 dark:border-slate-700">
           <CardContent className="p-4">
             <MaterialFilter
               materials={filters.materials}
@@ -226,9 +226,9 @@ export function FilterSidebar({
 
       {/* Occasions */}
       {filters.occasions.length > 0 && (
-        <Card>
+        <Card className="bg-white dark:bg-slate-800 border-gray-200 dark:border-slate-700">
           <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium">Повод</CardTitle>
+            <CardTitle className="text-sm font-medium text-gray-900 dark:text-white">Повод</CardTitle>
           </CardHeader>
           <CardContent className="pt-0 space-y-3">
             {filters.occasions.map((occasion) => (
@@ -240,10 +240,10 @@ export function FilterSidebar({
                 />
                 <label
                   htmlFor={`occasion-${occasion.name}`}
-                  className="flex-1 text-sm cursor-pointer flex items-center justify-between"
+                  className="flex-1 text-sm cursor-pointer flex items-center justify-between text-gray-900 dark:text-white"
                 >
                   <span>{occasion.name}</span>
-                  <span className="text-xs text-gray-500">
+                  <span className="text-xs text-gray-500 dark:text-gray-400">
                     ({occasion.count})
                   </span>
                 </label>

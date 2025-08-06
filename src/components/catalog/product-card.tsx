@@ -59,7 +59,7 @@ export function ProductCard({ product, className }: ProductCardProps) {
   }
 
   return (
-    <Card className={cn("group relative overflow-hidden border-0 bg-white shadow-sm hover:shadow-xl transition-shadow duration-300", className)}>
+    <Card className={cn("group relative overflow-hidden border-0 bg-white dark:bg-slate-800 shadow-sm hover:shadow-xl dark:hover:shadow-slate-700/50 transition-all duration-300", className)}>
       <div className="relative aspect-[3/4] overflow-hidden">
         <Link href={`/catalog/${product.category.slug}/${product.slug}`}>
           <div className="relative h-full w-full">
@@ -83,19 +83,19 @@ export function ProductCard({ product, className }: ProductCardProps) {
         </Link>
         
         {/* Hover Actions */}
-        <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300 bg-black/20">
+        <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300 bg-black/20 dark:bg-black/40">
           <div className="flex space-x-2">
             <Dialog>
               <DialogTrigger asChild>
                 <Button
                   size="icon"
                   variant="secondary"
-                  className="h-10 w-10 rounded-full bg-white/90 hover:bg-white"
+                  className="h-10 w-10 rounded-full bg-white/90 hover:bg-white dark:bg-slate-800/90 dark:hover:bg-slate-800 dark:text-white transition-all duration-200"
                 >
                   <Eye className="h-4 w-4" />
                 </Button>
               </DialogTrigger>
-              <DialogContent className="max-w-4xl">
+              <DialogContent className="max-w-4xl bg-white dark:bg-slate-900 border-gray-200 dark:border-slate-700">
                 <DialogHeader>
                   <DialogTitle>{product.name}</DialogTitle>
                 </DialogHeader>
@@ -110,7 +110,7 @@ export function ProductCard({ product, className }: ProductCardProps) {
                   </div>
                   <div className="space-y-4">
                     <div>
-                      <p className="text-2xl font-bold">{formatPrice(product.price)}</p>
+                      <p className="text-2xl font-bold text-gray-900 dark:text-white">{formatPrice(product.price)}</p>
                       {product.material && (
                         <Badge variant="secondary" className="mt-2">
                           {product.material}
@@ -118,7 +118,7 @@ export function ProductCard({ product, className }: ProductCardProps) {
                       )}
                     </div>
                     <div>
-                      <h4 className="font-medium mb-2">Доступные размеры:</h4>
+                      <h4 className="font-medium mb-2 text-gray-900 dark:text-white">Доступные размеры:</h4>
                       <div className="flex flex-wrap gap-2">
                         {availableSizes.map(size => (
                           <Badge key={size} variant="outline">
@@ -128,7 +128,7 @@ export function ProductCard({ product, className }: ProductCardProps) {
                       </div>
                     </div>
                     <div>
-                      <h4 className="font-medium mb-2">Цвета:</h4>
+                      <h4 className="font-medium mb-2 text-gray-900 dark:text-white">Цвета:</h4>
                       <div className="flex flex-wrap gap-2">
                         {availableColors.map(color => (
                           <Badge key={color} variant="outline">
@@ -148,7 +148,7 @@ export function ProductCard({ product, className }: ProductCardProps) {
             <Button
               size="icon"
               variant="secondary"
-              className="h-10 w-10 rounded-full bg-white/90 hover:bg-white"
+              className="h-10 w-10 rounded-full bg-white/90 hover:bg-white dark:bg-slate-800/90 dark:hover:bg-slate-800 dark:text-white transition-all duration-200"
             >
               <Heart className="h-4 w-4" />
             </Button>
@@ -156,7 +156,7 @@ export function ProductCard({ product, className }: ProductCardProps) {
             <Button
               size="icon"
               variant="secondary"
-              className="h-10 w-10 rounded-full bg-white/90 hover:bg-white"
+              className="h-10 w-10 rounded-full bg-white/90 hover:bg-white dark:bg-slate-800/90 dark:hover:bg-slate-800 dark:text-white transition-all duration-200"
             >
               <ShoppingBag className="h-4 w-4" />
             </Button>
@@ -165,7 +165,7 @@ export function ProductCard({ product, className }: ProductCardProps) {
 
         {/* Sale Badge */}
         {product.variants.some(v => v.stock < 3 && v.stock > 0) && (
-          <Badge className="absolute top-3 left-3 bg-red-500 text-white">
+          <Badge className="absolute top-3 left-3 bg-red-500 hover:bg-red-600 text-white shadow-lg">
             Осталось мало
           </Badge>
         )}
@@ -173,16 +173,16 @@ export function ProductCard({ product, className }: ProductCardProps) {
 
       <CardContent className="p-4">
         <div className="space-y-2">
-          <Badge variant="outline" className="text-xs">
+          <Badge variant="outline" className="text-xs border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300">
             {product.category.name}
           </Badge>
           <Link href={`/catalog/${product.category.slug}/${product.slug}`}>
-            <h3 className="font-medium text-sm leading-tight line-clamp-2 hover:text-gray-600 transition-colors">
+            <h3 className="font-medium text-sm leading-tight line-clamp-2 text-gray-900 dark:text-white hover:text-gray-600 dark:hover:text-gray-300 transition-colors">
               {product.name}
             </h3>
           </Link>
           {product.material && (
-            <p className="text-xs text-gray-500">{product.material}</p>
+            <p className="text-xs text-gray-500 dark:text-gray-400">{product.material}</p>
           )}
         </div>
       </CardContent>
@@ -190,8 +190,8 @@ export function ProductCard({ product, className }: ProductCardProps) {
       <CardFooter className="p-4 pt-0">
         <div className="flex items-center justify-between w-full">
           <div>
-            <p className="font-bold text-lg">{formatPrice(product.price)}</p>
-            <p className="text-xs text-gray-500">
+            <p className="font-bold text-lg text-gray-900 dark:text-white">{formatPrice(product.price)}</p>
+            <p className="text-xs text-gray-500 dark:text-gray-400">
               {availableSizes.length} размер{availableSizes.length !== 1 ? 'а' : ''}
             </p>
           </div>

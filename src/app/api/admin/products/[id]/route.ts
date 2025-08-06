@@ -4,6 +4,27 @@ import { verifyAdminAuth, createAuthResponse } from '@/lib/admin-auth'
 
 const prisma = new PrismaClient()
 
+function mapSizeToEnum(size: string): string {
+  if (!size || typeof size !== 'string') {
+    throw new Error(`Invalid size: ${size}`)
+  }
+  
+  const upperSize = size.toUpperCase()
+  
+  // Если это числовой размер, добавляем префикс
+  if (/^\d+$/.test(size)) {
+    return `SIZE_${size}`
+  }
+  
+  // Список допустимых буквенных размеров
+  const validSizes = ['XS', 'S', 'M', 'L', 'XL', 'XXL']
+  if (validSizes.includes(upperSize)) {
+    return upperSize
+  }
+  
+  throw new Error(`Unsupported size: ${size}`)
+}
+
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
@@ -34,9 +55,11 @@ export async function GET(
   } catch (error) {
     console.error('Get product error:', error)
     return NextResponse.json(
-      { error: 'Internal server error' },
+      { error: 'Internal server error', details: error.message },
       { status: 500 }
     )
+  } finally {
+    await prisma.$disconnect()
   }
 }
 
@@ -51,6 +74,7 @@ export async function PUT(
   try {
     const { id } = await params
     const data = await request.json()
+    console.log('Received update data:', JSON.stringify(data, null, 2))
     
     const {
       name,
@@ -58,27 +82,78 @@ export async function PUT(
       categoryId,
       images,
       variants,
-      status
+      status = 'ACTIVE'
     } = data
 
-    // Удаляем старые варианты и создаем новые
+    // Валидация обязательных полей
+    if (!name || !description || !categoryId) {
+      return NextResponse.json(
+        { error: 'Missing required fields: name, description, categoryId' },
+        { status: 400 }
+      )
+    }
+
+    if (!variants || !Array.isArray(variants) || variants.length === 0) {
+      return NextResponse.json(
+        { error: 'At least one variant is required' },
+        { status: 400 }
+      )
+    }
+
+    if (!images || !Array.isArray(images) || images.length === 0) {
+      return NextResponse.json(
+        { error: 'At least one image is required' },
+        { status: 400 }
+      )
+    }
+
+    // Валидация вариантов
+    for (const variant of variants) {
+      if (!variant.size || !variant.color || variant.price === undefined || variant.stock === undefined) {
+        return NextResponse.json(
+          { error: 'Each variant must have size, color, price, and stock' },
+          { status: 400 }
+        )
+      }
+    }
+
+    // Генерируем slug
+    const slug = name.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '')
+    
+    // Берем первую цену из вариантов
+    const price = variants && variants.length > 0 ? variants[0].price : 0
+
+    // Удаляем старые варианты и изображения
     await prisma.productVariant.deleteMany({
       where: { productId: id }
     })
 
+    await prisma.productImage.deleteMany({
+      where: { productId: id }
+    })
+
+    // Обновляем продукт
     const product = await prisma.product.update({
       where: { id },
       data: {
         name,
+        slug,
         description,
         categoryId,
-        images,
+        price,
         status,
+        images: {
+          create: images.map((url: string, index: number) => ({
+            url,
+            alt: name,
+            isPrimary: index === 0,
+            order: index
+          }))
+        },
         variants: {
           create: variants.map((variant: any) => ({
-            size: variant.size,
+            size: mapSizeToEnum(variant.size),
             color: variant.color,
-            price: variant.price,
             stock: variant.stock,
             sku: variant.sku || `${name}-${variant.size}-${variant.color}`.replace(/\s+/g, '-').toLowerCase()
           }))
@@ -86,7 +161,8 @@ export async function PUT(
       },
       include: {
         category: true,
-        variants: true
+        variants: true,
+        images: true
       }
     })
 
@@ -95,9 +171,11 @@ export async function PUT(
   } catch (error) {
     console.error('Update product error:', error)
     return NextResponse.json(
-      { error: 'Internal server error' },
+      { error: 'Internal server error', details: error.message },
       { status: 500 }
     )
+  } finally {
+    await prisma.$disconnect()
   }
 }
 
@@ -154,8 +232,10 @@ export async function DELETE(
   } catch (error) {
     console.error('Delete product error:', error)
     return NextResponse.json(
-      { error: 'Internal server error' },
+      { error: 'Internal server error', details: error.message },
       { status: 500 }
     )
+  } finally {
+    await prisma.$disconnect()
   }
 }
