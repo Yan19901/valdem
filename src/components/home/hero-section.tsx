@@ -37,6 +37,36 @@ const heroSlides = [
     cta: "Повседневная одежда",
     ctaLink: "/catalog/povsednevnaya",
     accent: "tertiary"
+  },
+  {
+    id: 4,
+    title: "Исключительность",
+    subtitle: "в каждом изделии",
+    description: "Авторские модели с уникальными деталями и безупречной посадкой",
+    image: "/images/heroslider/IMG_6390.jpg",
+    cta: "Эксклюзивная коллекция",
+    ctaLink: "/catalog/exclusive",
+    accent: "primary"
+  },
+  {
+    id: 5,
+    title: "Утонченность",
+    subtitle: "для особых случаев",
+    description: "Создайте незабываемый образ с нашими вечерними нарядами",
+    image: "/images/heroslider/IMG_6438.jpg",
+    cta: "Вечерние платья",
+    ctaLink: "/catalog/evening",
+    accent: "secondary"
+  },
+  {
+    id: 6,
+    title: "Совершенство",
+    subtitle: "в каждой линии",
+    description: "Гармоничное сочетание классики и современных тенденций",
+    image: "/images/heroslider/IMG_6493.jpg",
+    cta: "Классическая коллекция",
+    ctaLink: "/catalog/classic",
+    accent: "tertiary"
   }
 ]
 
@@ -97,25 +127,25 @@ export function HeroSection() {
             {/* Animated Content */}
             <div className="transition-all duration-700 transform translate-y-0 opacity-100">
               {/* Badge */}
-              <div className="inline-flex items-center gap-2 bg-white/10 backdrop-blur-sm border border-white/20 rounded-full px-4 py-2 mb-6">
-                <Sparkles className="w-4 h-4 text-yellow-400" />
+              <div className="inline-flex items-center gap-2 bg-white/10 backdrop-blur-sm border border-white/20 rounded-full px-4 py-2 mb-6 animate-fade-in-up [animation-delay:200ms]">
+                <Sparkles className="w-4 h-4 text-yellow-400 animate-pulse" />
                 <span className="text-white text-sm font-medium">
                   {currentSlideData.subtitle}
                 </span>
               </div>
 
               {/* Title */}
-              <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-white mb-6">
+              <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-white mb-6 animate-fade-in-up [animation-delay:400ms]">
                 <span className="block">{currentSlideData.title}</span>
               </h1>
 
               {/* Description */}
-              <p className="text-xl text-gray-200 mb-8 leading-relaxed">
+              <p className="text-xl text-gray-200 mb-8 leading-relaxed animate-fade-in-up [animation-delay:600ms]">
                 {currentSlideData.description}
               </p>
 
               {/* CTA Buttons */}
-              <div className="flex flex-col sm:flex-row gap-4">
+              <div className="flex flex-col sm:flex-row gap-4 animate-fade-in-up [animation-delay:800ms]">
                 <Link href={currentSlideData.ctaLink}>
                   <Button 
                     size="lg" 
@@ -130,7 +160,7 @@ export function HeroSection() {
                   <Button 
                     variant="outline" 
                     size="lg" 
-                    className="w-full sm:w-auto border-white/30 text-white hover:bg-white/10"
+                    className="w-full sm:w-auto border-white/30 text-white hover:bg-white/10 backdrop-blur-sm bg-black/10 hover:bg-black/20 hover:border-white/50 hover:text-gray-100"
                   >
                     О бренде
                   </Button>

@@ -41,7 +41,11 @@
       "Bash(docker exec:*)",
       "Bash(winpty docker exec:*)",
       "Bash(docker restart:*)",
-      "mcp__memory__read_graph"
+      "mcp__memory__read_graph",
+      "Bash(git commit:*)",
+      "Bash(wmic process where \"name='node.exe'\" get ProcessId,CommandLine:*)",
+      "mcp__memory__search_nodes",
+      "Bash(wmic:*)"
     ],
     "deny": []
   }

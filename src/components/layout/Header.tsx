@@ -75,14 +75,16 @@ export default function Header() {
           </div>
 
           {/* Desktop Navigation */}
-          <nav className="hidden md:flex space-x-8">
+          <nav className="hidden md:flex space-x-6">
             {navigation.map((item) => (
               <Link
                 key={item.name}
                 href={item.href}
-                className="text-foreground hover:text-accent transition-colors duration-200 font-medium"
+                className="relative px-3 py-2 text-gray-700 dark:text-gray-200 hover:text-black dark:hover:text-white transition-all duration-300 font-medium rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800/50 group"
               >
-                {item.name}
+                <span className="relative z-10">{item.name}</span>
+                {/* Active/hover indicator */}
+                <div className="absolute bottom-0 left-1/2 w-0 h-0.5 bg-accent transition-all duration-300 group-hover:w-6 group-hover:-translate-x-3 rounded-full" />
               </Link>
             ))}
           </nav>
@@ -98,7 +100,7 @@ export default function Header() {
             <ThemeToggle />
 
             {/* User Account */}
-            <button className="p-2 text-foreground hover:text-accent transition-colors rounded-full hover:bg-accent/10">
+            <button className="p-2 text-gray-600 dark:text-gray-300 hover:text-black dark:hover:text-white transition-all duration-300 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800/50 hover:scale-105">
               <User className="h-5 w-5" />
             </button>
 
@@ -107,7 +109,7 @@ export default function Header() {
 
             {/* Mobile menu button */}
             <button
-              className="md:hidden p-2 text-foreground hover:text-accent transition-colors rounded-full hover:bg-accent/10"
+              className="md:hidden p-2 text-gray-600 dark:text-gray-300 hover:text-black dark:hover:text-white transition-all duration-300 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800/50"
               onClick={() => setIsMenuOpen(!isMenuOpen)}
               aria-label="Открыть меню"
             >
@@ -134,7 +136,7 @@ export default function Header() {
                 <Link
                   key={item.name}
                   href={item.href}
-                  className="block px-4 py-3 text-foreground hover:text-accent hover:bg-accent/10 transition-all duration-200 rounded-lg mx-2 animate-in slide-in-from-left-5"
+                  className="block px-4 py-3 text-gray-700 dark:text-gray-200 hover:text-black dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-800/50 transition-all duration-300 rounded-lg mx-2 animate-in slide-in-from-left-5 font-medium border-l-2 border-transparent hover:border-accent/60"
                   style={{ animationDelay: `${index * 50}ms` }}
                   onClick={() => setIsMenuOpen(false)}
                 >
@@ -145,10 +147,10 @@ export default function Header() {
 
             {/* Mobile Actions */}
             <div className="px-4 py-3 border-t border-border/40 flex items-center justify-between bg-muted/30">
-              <span className="text-sm text-muted-foreground">Настройки</span>
+              <span className="text-sm font-medium text-gray-600 dark:text-gray-400">Настройки</span>
               <div className="flex items-center space-x-2">
                 <ThemeToggle />
-                <button className="p-2 text-foreground hover:text-accent transition-colors rounded-full hover:bg-accent/10">
+                <button className="p-2 text-gray-600 dark:text-gray-300 hover:text-black dark:hover:text-white transition-all duration-300 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800/50">
                   <User className="h-4 w-4" />
                 </button>
               </div>

@@ -89,6 +89,7 @@ model ProductVariant {
   productId String
   size      Size
   color     String
+  price     Decimal  @default(0) @db.Decimal(10, 2)
   stock     Int      @default(0)
   sku       String   @unique
   createdAt DateTime @default(now())

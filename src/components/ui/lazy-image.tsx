@@ -15,6 +15,9 @@ interface LazyImageProps {
   blurDataURL?: string
   onLoad?: () => void
   sizes?: string
+  optimize?: boolean
+  quality?: number
+  format?: 'webp' | 'jpeg' | 'png' | 'auto'
 }
 
 export function LazyImage({
@@ -27,7 +30,10 @@ export function LazyImage({
   placeholder = 'empty',
   blurDataURL,
   onLoad,
-  sizes = '(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw'
+  sizes = '(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw',
+  optimize = true,
+  quality = 85,
+  format = 'auto'
 }: LazyImageProps) {
   const [isLoaded, setIsLoaded] = useState(false)
   const [isInView, setIsInView] = useState(priority)
@@ -61,6 +67,26 @@ export function LazyImage({
     onLoad?.()
   }
 
+  // Функция для создания оптимизированного URL
+  const getOptimizedSrc = (originalSrc: string) => {
+    if (!optimize || originalSrc.startsWith('http') || originalSrc.startsWith('data:')) {
+      return originalSrc
+    }
+
+    const params = new URLSearchParams()
+    params.set('src', originalSrc)
+    
+    if (width) params.set('w', width.toString())
+    if (height) params.set('h', height.toString())
+    params.set('q', quality.toString())
+    
+    if (format !== 'auto') {
+      params.set('f', format)
+    }
+
+    return `/api/images?${params.toString()}`
+  }
+
   // Если нет src, отображаем плейсхолдер
   if (!src || typeof src !== 'string' || src.trim() === '') {
     return (
@@ -91,7 +117,7 @@ export function LazyImage({
     >
       {isInView && (
         <Image
-          src={src}
+          src={getOptimizedSrc(src)}
           alt={alt}
           width={width || 800}
           height={height || 600}

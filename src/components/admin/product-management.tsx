@@ -6,6 +6,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
+import { Checkbox } from '@/components/ui/checkbox'
+import { CheckboxWithIndeterminate } from '@/components/ui/checkbox-with-indeterminate'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import {
   Table,
@@ -18,9 +20,11 @@ import {
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
+  DialogFooter,
 } from '@/components/ui/dialog'
 import { AdminProductForm } from './admin-product-form'
 import { getAuthToken } from '@/lib/admin-auth'
@@ -35,7 +39,8 @@ import {
   ArrowLeft,
   AlertTriangle,
   Check,
-  X
+  X,
+  Loader2
 } from 'lucide-react'
 import Link from 'next/link'
 import { toast } from 'sonner'
@@ -85,6 +90,9 @@ export function ProductManagement() {
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false)
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false)
   const [editingProduct, setEditingProduct] = useState<Product | null>(null)
+  const [selectedProducts, setSelectedProducts] = useState<Set<string>>(new Set())
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false)
+  const [isDeleting, setIsDeleting] = useState(false)
 
   useEffect(() => {
     fetchProducts()
@@ -250,6 +258,98 @@ export function ProductManagement() {
     }
   }
 
+  const handleSelectProduct = (productId: string, checked: boolean) => {
+    const newSelected = new Set(selectedProducts)
+    if (checked) {
+      newSelected.add(productId)
+    } else {
+      newSelected.delete(productId)
+    }
+    setSelectedProducts(newSelected)
+  }
+
+  const handleSelectAll = (checked: boolean) => {
+    if (checked) {
+      setSelectedProducts(new Set(products.map(p => p.id)))
+    } else {
+      setSelectedProducts(new Set())
+    }
+  }
+
+  const handleBulkDelete = async () => {
+    if (selectedProducts.size === 0) {
+      toast.error('Выберите товары для удаления')
+      return
+    }
+
+    setIsDeleting(true)
+    let deletedCount = 0
+    let deactivatedCount = 0
+    const errors: string[] = []
+
+    try {
+      const token = getAuthToken()
+      
+      for (const productId of selectedProducts) {
+        try {
+          const response = await fetch(`/api/admin/products/${productId}`, {
+            method: 'DELETE',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${token}`
+            }
+          })
+
+          if (!response.ok) {
+            const errorData = await response.json()
+            errors.push(errorData.error || `Ошибка удаления товара ${productId}`)
+            continue
+          }
+
+          const result = await response.json()
+          if (result.message && result.message.includes('деактивирован')) {
+            deactivatedCount++
+          } else {
+            deletedCount++
+          }
+        } catch (error) {
+          errors.push(`Ошибка удаления товара ${productId}: ${error.message}`)
+        }
+      }
+
+      // Формируем сообщение о результатах
+      let message = ''
+      if (deletedCount > 0) {
+        message += `Удалено: ${deletedCount} товар(ов)`
+      }
+      if (deactivatedCount > 0) {
+        if (message) message += ', '
+        message += `Деактивировано: ${deactivatedCount} товар(ов)`
+      }
+      if (errors.length > 0) {
+        if (message) message += '. '
+        message += `Ошибок: ${errors.length}`
+      }
+
+      if (deletedCount > 0 || deactivatedCount > 0) {
+        toast.success(message)
+      }
+      if (errors.length > 0) {
+        console.error('Bulk delete errors:', errors)
+        toast.error(`Некоторые товары не удалось удалить. Проверьте консоль для деталей.`)
+      }
+
+      setSelectedProducts(new Set())
+      setIsDeleteDialogOpen(false)
+      fetchProducts()
+    } catch (error) {
+      console.error('Bulk delete error:', error)
+      toast.error('Ошибка массового удаления')
+    } finally {
+      setIsDeleting(false)
+    }
+  }
+
   const formatPrice = (price: number) => {
     return new Intl.NumberFormat('ru-RU', {
       style: 'currency',
@@ -404,7 +504,7 @@ export function ProductManagement() {
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
                 <Input
-                  placeholder="Поиск товаров..."
+                  placeholder="Поиск по названию или артикулу..."
                   value={searchQuery}
                   onChange={(e) => handleSearch(e.target.value)}
                   className="pl-9"
@@ -459,16 +559,68 @@ export function ProductManagement() {
         {/* Products Table */}
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center">
-              <Package className="w-5 h-5 mr-2" />
-              Товары ({products.length})
+            <CardTitle className="flex items-center justify-between">
+              <div className="flex items-center">
+                <Package className="w-5 h-5 mr-2" />
+                Товары ({products.length})
+              </div>
+              {selectedProducts.size > 0 && (
+                <Dialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
+                  <DialogTrigger asChild>
+                    <Button variant="destructive" size="sm">
+                      <Trash2 className="w-4 h-4 mr-2" />
+                      Удалить выбранные ({selectedProducts.size})
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent>
+                    <DialogHeader>
+                      <DialogTitle>Подтверждение удаления</DialogTitle>
+                      <DialogDescription>
+                        Вы уверены, что хотите удалить {selectedProducts.size} товар(ов)?
+                        <br /><br />
+                        <strong>Внимание:</strong> Если у товара есть связанные заказы, он будет деактивирован, а не удален полностью.
+                      </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter>
+                      <Button variant="outline" onClick={() => setIsDeleteDialogOpen(false)}>
+                        Отмена
+                      </Button>
+                      <Button 
+                        variant="destructive" 
+                        onClick={handleBulkDelete}
+                        disabled={isDeleting}
+                      >
+                        {isDeleting ? (
+                          <>
+                            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                            Удаление...
+                          </>
+                        ) : (
+                          <>Удалить {selectedProducts.size} товар(ов)</>
+                        )}
+                      </Button>
+                    </DialogFooter>
+                  </DialogContent>
+                </Dialog>
+              )}
             </CardTitle>
           </CardHeader>
           <CardContent>
             <Table>
               <TableHeader>
                 <TableRow>
+                  <TableHead className="w-12">
+                    <CheckboxWithIndeterminate 
+                      checked={products.length > 0 && selectedProducts.size === products.length 
+                        ? true 
+                        : selectedProducts.size > 0 && selectedProducts.size < products.length
+                        ? "indeterminate" 
+                        : false}
+                      onCheckedChange={handleSelectAll}
+                    />
+                  </TableHead>
                   <TableHead>Товар</TableHead>
+                  <TableHead>Артикулы</TableHead>
                   <TableHead>Категория</TableHead>
                   <TableHead>Варианты</TableHead>
                   <TableHead>Остатки</TableHead>
@@ -488,6 +640,12 @@ export function ProductManagement() {
                   return (
                     <TableRow key={product.id}>
                       <TableCell>
+                        <Checkbox 
+                          checked={selectedProducts.has(product.id)}
+                          onCheckedChange={(checked) => handleSelectProduct(product.id, checked as boolean)}
+                        />
+                      </TableCell>
+                      <TableCell>
                         <div className="flex items-center space-x-3">
                           {product.images && product.images.length > 0 && product.images[0] && (
                             <img
@@ -505,6 +663,24 @@ export function ProductManagement() {
                               }
                             </p>
                           </div>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <div className="space-y-1">
+                          {product.variants && product.variants.length > 0 ? (
+                            product.variants.slice(0, 3).map((variant, idx) => (
+                              <div key={idx} className="text-xs font-mono text-gray-600 bg-gray-50 px-2 py-1 rounded">
+                                {variant.sku}
+                              </div>
+                            ))
+                          ) : (
+                            <span className="text-gray-400 text-sm">Нет артикулов</span>
+                          )}
+                          {product.variants && product.variants.length > 3 && (
+                            <div className="text-xs text-gray-500">
+                              +{product.variants.length - 3} еще
+                            </div>
+                          )}
                         </div>
                       </TableCell>
                       <TableCell>{product.category.name}</TableCell>

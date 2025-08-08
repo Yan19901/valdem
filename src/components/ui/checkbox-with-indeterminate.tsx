@@ -1,0 +1,46 @@
+"use client"
+
+import * as React from "react"
+import * as CheckboxPrimitive from "@radix-ui/react-checkbox"
+import { Check, Minus } from "lucide-react"
+import { cn } from "@/lib/utils"
+
+interface CheckboxWithIndeterminateProps 
+  extends Omit<React.ComponentPropsWithoutRef<typeof CheckboxPrimitive.Root>, 'checked'> {
+  checked?: boolean | "indeterminate"
+}
+
+const CheckboxWithIndeterminate = React.forwardRef<
+  React.ElementRef<typeof CheckboxPrimitive.Root>,
+  CheckboxWithIndeterminateProps
+>(({ className, checked, ...props }, ref) => {
+  const isIndeterminate = checked === "indeterminate"
+  const isChecked = checked === true
+  
+  return (
+    <CheckboxPrimitive.Root
+      ref={ref}
+      className={cn(
+        "peer h-4 w-4 shrink-0 rounded-sm border border-primary ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground",
+        isIndeterminate && "bg-primary text-primary-foreground",
+        className
+      )}
+      checked={isChecked}
+      {...props}
+    >
+      <CheckboxPrimitive.Indicator
+        className={cn("flex items-center justify-center text-current")}
+      >
+        {isIndeterminate ? (
+          <Minus className="h-4 w-4" />
+        ) : (
+          <Check className="h-4 w-4" />
+        )}
+      </CheckboxPrimitive.Indicator>
+    </CheckboxPrimitive.Root>
+  )
+})
+
+CheckboxWithIndeterminate.displayName = "CheckboxWithIndeterminate"
+
+export { CheckboxWithIndeterminate }
